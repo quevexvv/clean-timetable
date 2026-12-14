@@ -627,12 +627,15 @@ test('source weeks wait for decryption but not unrelated resources or window loa
 });
 test('mixed cells paint each visible lesson and restore the remaining background after edits', async t => {
   const html = fixture.replace('id="lecture"', 'id="lecture" style="background-color: green !important; color: black"');
-  const consult = { ...imported, type: 'КС', subject: 'Консультация', teacherPage: true,
+  const consult = { ...imported, sourceLabel: 'Орлова Татьяна Николаевна', type: 'КС', subject: 'Консультация', teacherPage: true,
     teacherIds: ['200'], date: '2026-11-04', tint: { value: 'rgba(125, 139, 177, 0.3)', priority: 'important' } };
   const app = withImports(t, rules.changeAddition(rules.emptyState(), 'subscribe', consult), [consult], html);
   await tick();
   const cell = app.document.querySelector('#lecture');
   const [native, added] = app.visible('lecture');
+  assert.equal(added.querySelector('.tpu-source'), null);
+  assert.doesNotMatch(added.querySelector('.tpu-actions').textContent, /Орлова/);
+  assert.match(added.querySelector('summary').getAttribute('aria-label'), /Орлова/);
   const checkMixed = () => {
     assert.equal(cell.style.backgroundColor, '');
     assert.equal(native.style.backgroundColor, 'green');

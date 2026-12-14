@@ -93,7 +93,7 @@
     const skip = ui.button(t('skipLesson'), () => act('skip', item, !!addition));
     const restore = ui.button(t('restoreLesson'), () => act('restore', item, !!addition));
     if (addition) {
-      buttons.append(ui.element('small', 'tpu-source', addition.sourceLabel));
+      if (!addition.teacherPage) buttons.append(ui.element('small', 'tpu-source', addition.sourceLabel));
       if (!addition.date) buttons.append(skip);
       buttons.append(ui.button(t(addition.date ? 'removeLesson' : 'unsubscribe'), () => act('remove', addition, true)));
     } else {
