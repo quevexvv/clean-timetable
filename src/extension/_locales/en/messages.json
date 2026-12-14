@@ -13,7 +13,7 @@
   "searchFailed": { "message": "Group search failed." },
   "addFailed": { "message": "Could not add the class." },
   "targetReadFailed": { "message": "Select the group again." },
-  "extensionDescription": { "message": "Remove unwanted classes from your TPU timetable. Hide one class or set a recurring rule." },
+  "extensionDescription": { "message": "Customize your TPU timetable. Hide classes, add classes from other groups and follow instructor consultations." },
   "panelLabel": { "message": "Timetable filter" },
   "panelTitle": { "message": "My timetable" },
   "togglePanel": { "message": "Show or hide the My timetable panel" },

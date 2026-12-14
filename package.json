@@ -1,9 +1,9 @@
 {
   "name": "tpu-schedule-filter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
   "private": true,
-  "description": "Local, precise lesson filtering for TPU timetables in Firefox, Zen and Chromium browsers",
+  "description": "Customize TPU timetables with local filters, classes from other groups and instructor consultations",
   "scripts": {
     "test": "node --test --experimental-test-isolation=none tests/*.test.cjs",
     "check": "node scripts/check.cjs",
