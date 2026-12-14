@@ -6,10 +6,7 @@
     const response = await fetch(url.href, { signal, mode: 'same-origin', redirect: 'error' });
     if (!response.ok) throw new Error('searchFailed');
     const { result } = await response.json();
-    return result.filter(row => typeof row.text === 'string' && row.text.length <= 200 &&
-      /\d/.test(row.text) && / - План</.test(row.html) &&
-      /^\/redirect\/kalendar\.html\?hash=[\w-]+$/.test(row.url))
-      .map(row => ({ label: row.text, path: row.url }));
+    return result.map(site.groupChoice).filter(Boolean);
   }
   async function resolveTarget(choice, signal) {
     if (choice.group) return choice;
@@ -20,10 +17,6 @@
     if (!response.ok || url.origin !== location.origin || !group) throw new Error('unknownGroup');
     return { label: choice.label, group };
   }
-  function weekUrl(source) {
-    const week = /^\/gruppa_\d+\/(\d+\/\d+\/)?view\.html$/.exec(location.pathname)?.[1] || '';
-    return new URL('/' + rules.sourceId(source) + '/' + week + 'view.html', location.origin);
-  }
   // Rebuild only the site's text, formatting and verified timetable links.
   function copy(node) {
     if (node.nodeType === 3) return document.createTextNode(node.textContent);
@@ -32,9 +25,9 @@
     const element = document.createElement(node.localName);
     if (node.title) element.title = node.title;
     if (node.tagName === 'A') {
-      const path = node.getAttribute('href') || '';
-      if (/^\/(?:user|sooruzhenie|pomeschenie)_\d+\/(?:\d+\/\d+\/)?view\.html(?:\?date=[\d.]+)?$/.test(path)) {
-        element.href = location.origin + path;
+      const href = site.lessonLink(node.getAttribute('href'), node.baseURI);
+      if (href) {
+        element.href = href;
         element.className = 'green';
       }
     }
@@ -72,7 +65,7 @@
   }
   function loadWeek(source, dates, signal) {
     // Let TPU render its own encrypted subjects. Content scripts only run in the top frame.
-    const url = weekUrl(source);
+    const url = site.weekUrl(rules.sourceId(source), location);
     return new Promise((resolve, reject) => {
       const frame = document.createElement('iframe');
       frame.hidden = true;

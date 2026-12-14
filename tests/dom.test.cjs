@@ -731,3 +731,20 @@ test('out-of-order sources retain subscription order, independent colors and ope
   await tick();
   assert.deepEqual(app.visible('lecture').map(e => e.style.backgroundColor), ['green', 'blue']);
 });
+test('calendar search tolerates presentation changes and validates timetable links on both hosts', () => {
+  const { groupChoice, lessonLink, weekUrl } = globalThis.TpuFilter.site;
+  const row = { text: '8К31', url: '/redirect/kalendar.html?hash=abcd' };
+  for (const html of ['8К31 (<span>ИШИТР - План</span>)', '8К31 (ИШИТР – <b>План </b>)', '8К31 —&nbsp;План']) {
+    assert.equal(groupChoice({ ...row, html }).label, row.text);
+  }
+  assert.equal(groupChoice({ ...row, html: 'Аудитория 101' }), undefined);
+  const base = groupUrl();
+  const link = 'https://ro-rasp.tpu.ru/user_101/2026/10/view.html?date=02.11.2026&is_archive=0';
+  assert.equal(lessonLink(link + '&extra=1#test', base), link);
+  for (const invalid of ['https://other.ru/user_1/view.html', '/user_1/settings', 'javascript:alert(1)',
+    'http://my-rasp.tpu.ru/user_101/view.html', '//my-rasp.tpu.ru.evil.test/user_1/view.html']) {
+    assert.equal(lessonLink(invalid, base), undefined);
+  }
+  assert.equal(weekUrl('user_101', new URL(base + '?date=02.11.2026')).pathname, '/user_101/2026/10/view.html');
+  assert.throws(() => weekUrl('../other', new URL(base)));
+});
