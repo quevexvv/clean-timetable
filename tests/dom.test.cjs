@@ -493,14 +493,14 @@ test('teacher pages offer addition only on consultations', async t => {
 });
 const imported = { group: '200', sourceLabel: '8К31', subject: 'Алгебра', type: 'ПР',
   teacherIds: ['101'], teacherLabel: 'Орлова Т. Н.', date: '2026-11-02', time: '08:30' };
-function withImports(t, state, week) {
-  const app = setup({ data: { 'tpuScheduleFilter:900001': state } });
+function withImports(t, state, week, html = fixture) {
+  const app = setup({ html, data: { 'tpuScheduleFilter:900001': state } });
   t.after(() => app.window.close());
   app.loads = 0;
   app.window.TpuFilter.sources.loadWeek = async () => {
     app.loads++;
     return week.map(item => ({
-      lesson: item, content: app.document.createTextNode(item.subject), color: 'rgb(20, 40, 60)',
+      lesson: item, content: app.document.createTextNode(item.subject), tint: item.tint || { value: 'rgb(20, 40, 60)', priority: 'important' },
     }));
   };
   return app;
@@ -624,4 +624,58 @@ test('source weeks wait for decryption but not unrelated resources or window loa
   assert.ok((await result).some(item => item.lesson.subject === 'Английский язык'));
   assert.equal(frame.isConnected, false);
   assert.equal(inspect, null);
+});
+test('mixed cells paint each visible lesson and restore the remaining background after edits', async t => {
+  const html = fixture.replace('id="lecture"', 'id="lecture" style="background-color: green !important; color: black"');
+  const consult = { ...imported, type: 'КС', subject: 'Консультация', teacherPage: true,
+    teacherIds: ['200'], date: '2026-11-04', tint: { value: 'rgba(125, 139, 177, 0.3)', priority: 'important' } };
+  const app = withImports(t, rules.changeAddition(rules.emptyState(), 'subscribe', consult), [consult], html);
+  await tick();
+  const cell = app.document.querySelector('#lecture');
+  const [native, added] = app.visible('lecture');
+  const checkMixed = () => {
+    assert.equal(cell.style.backgroundColor, '');
+    assert.equal(native.style.backgroundColor, 'green');
+    assert.equal(added.style.backgroundColor, consult.tint.value);
+    assert.ok(cell.classList.contains('tpu-mixed'));
+    assert.equal(cell.querySelectorAll('.tpu-divider').length, 1);
+  };
+  checkMixed();
+  app.click(native, 'Пропустить пару');
+  await tick();
+  assert.equal(cell.style.backgroundColor, consult.tint.value);
+  assert.equal(added.style.backgroundColor, '');
+  assert.equal(cell.querySelector('.tpu-divider'), null);
+  app.toolbarClick();
+  const toggle = app.document.querySelector('.tpu-toggle input');
+  toggle.click();
+  checkMixed();
+  app.click(native, 'Вернуть эту пару');
+  await tick();
+  toggle.click();
+  app.click(added, 'Пропустить пару');
+  await tick();
+  assert.equal(cell.style.backgroundColor, 'green');
+  assert.equal(cell.style.getPropertyPriority('background-color'), 'important');
+  toggle.click();
+  checkMixed();
+  app.click(app.document.querySelector('.tpu-added'), 'Отписаться');
+  await tick();
+  assert.equal(cell.style.backgroundColor, 'green');
+  assert.equal(cell.style.color, 'black');
+  assert.equal(native.style.backgroundColor, '');
+  assert.ok(!cell.classList.contains('tpu-mixed'));
+});
+test('an uncolored addition never inherits a hidden subject tint', async t => {
+  const html = fixture.replace('id="lecture"', 'id="lecture" style="background-color: green"');
+  const other = { ...imported, date: '2026-11-04', tint: { value: '', priority: '' } };
+  const app = withImports(t, rules.changeAddition(rules.emptyState(), 'add', other), [other], html);
+  await tick();
+  const [native, added] = app.visible('lecture');
+  assert.equal(native.style.backgroundColor, 'green');
+  assert.equal(added.style.backgroundColor, '');
+  app.click(native, 'Пропустить пару');
+  await tick();
+  assert.equal(app.document.querySelector('#lecture').style.backgroundColor, '');
+  assert.equal(added.style.backgroundColor, '');
 });

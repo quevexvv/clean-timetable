@@ -33,6 +33,17 @@
 .tpu-cell { display: flex; flex-direction: column; justify-content: center; min-height: 64px; width: 100%; }
 .tpu-cell > .tpu-lesson { padding: 6px 2px; flex: 1 0 auto; overflow-wrap: anywhere; }
 .tpu-cell > .tpu-divider { border-top: 1px solid currentColor; margin-top: 5px; padding-top: 10px; }
+/* The row still grows with its contents. Give the flex column the full cell height. */
+.timetable td.cell.tpu-mixed { padding: 0 !important; height: 0; }
+.tpu-mixed > .tpu-cell { height: 100%; }
+/* Gecko needs a percentage on the table cell to include the column's intrinsic height. */
+@supports (-moz-appearance: none) {
+  .timetable td.cell.tpu-mixed { height: 100%; }
+}
+.tpu-mixed > .tpu-cell > .tpu-lesson {
+  display: flex; flex-direction: column; justify-content: center;
+  margin: 0; padding: 10px 6px; box-sizing: border-box;
+}
 .tpu-cell > .tpu-is-hidden { outline: 1px dashed #9a6616; outline-offset: -2px; }
 .tpu-actions { margin-top: 5px; }
 .tpu-actions summary { display: list-item; list-style-position: inside; width: fit-content; margin: 0 auto; min-height: 26px; box-sizing: border-box; padding: 4px 7px; border-radius: 4px; cursor: pointer; font: 12px/1.4 system-ui, sans-serif; }

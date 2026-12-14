@@ -1,10 +1,10 @@
 (() => {
-  const { parser, rules, sources, ui } = globalThis.TpuFilter;
+  const { parser, rules, sources, ui, cells } = globalThis.TpuFilter;
 
   // A free day is a single cell spanning every time slot. Keep it intact for restoration.
   function splitDay(table, grid, first) {
     const { cell, column, rowIndex } = first;
-    const cells = [];
+    const parts = [];
     for (let index = rowIndex; index < rowIndex + cell.rowSpan; index++) {
       const row = table.rows[index];
       const next = grid.find(slot => slot.rowIndex === index && slot.column > column);
@@ -12,11 +12,11 @@
       for (const name of ['cur-day', 'hidden-xs']) part.classList.toggle(name, cell.classList.contains(name));
       if (index === rowIndex) cell.replaceWith(part);
       else row.insertBefore(part, next?.cell || null);
-      cells.push(part);
+      parts.push(part);
     }
     return () => {
-      cells[0].replaceWith(cell);
-      for (const part of cells.slice(1)) part.remove();
+      parts[0].replaceWith(cell);
+      for (const part of parts.slice(1)) part.remove();
     };
   }
   function create(table, render) {
@@ -69,9 +69,7 @@
           return false;
         });
         if (record.extra && !record.entries.length) {
-          record.container.remove();
-          record.cell.classList.remove('tpu-empty');
-          record.cell.style.setProperty('background-color', record.background.value, record.background.priority);
+          cells.release(record);
           records.splice(records.indexOf(record), 1);
         }
       }
@@ -85,7 +83,7 @@
       }
       let complete = !failures.size;
       for (const [item, addition] of active) {
-        const { lesson, content, color } = item;
+        const { lesson, content } = item;
         if (!dates.has(lesson.date)) continue;
         const first = grid.find(slot => slot.date === lesson.date);
         if (first.cell.matches('.free-day') && first.rowIndex + first.cell.rowSpan <= table.rows.length) {
@@ -99,17 +97,12 @@
         if (!record) {
           // Don't recolor or obscure unrecognized native content.
           if (cell.textContent.trim() || cell.children.length) { complete = false; continue; }
-          const container = ui.element('div', 'tpu-cell');
-          cell.append(container);
-          record = { cell, container, extra: true, entries: [], background: {
-            value: cell.style.backgroundColor, priority: cell.style.getPropertyPriority('background-color'),
-          } };
+          record = cells.create(cell);
+          record.extra = true;
+          cell.append(record.container);
           records.push(record);
         }
-        const wrapper = ui.element('div', 'tpu-lesson');
-        wrapper.append(content.cloneNode(true));
-        record.container.append(wrapper);
-        record.entries.push({ wrapper, lesson, item, addition, color, controls: controls(lesson, wrapper, addition) });
+        cells.append(record, [content.cloneNode(true)], lesson, controls, item, addition);
       }
       return complete;
     }

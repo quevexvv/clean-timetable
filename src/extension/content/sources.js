@@ -1,5 +1,5 @@
 (() => {
-  const { site, parser, rules } = globalThis.TpuFilter;
+  const { site, parser, rules, cells } = globalThis.TpuFilter;
   async function search(query, signal) {
     const url = new URL('/select/search/main.html', location.origin);
     url.searchParams.set('q', query);
@@ -65,7 +65,7 @@
             content.append(link);
           }
         }
-        items.push({ lesson: { ...lesson, teacherPage: !!teacher }, content, color: cell.style.backgroundColor });
+        items.push({ lesson: { ...lesson, teacherPage: !!teacher }, content, tint: cells.tint(cell) });
       }
     }
     return items;

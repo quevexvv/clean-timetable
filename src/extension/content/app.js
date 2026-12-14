@@ -1,5 +1,5 @@
 (() => {
-  const { rules, parser, ui, site, picker, additions } = globalThis.TpuFilter;
+  const { rules, parser, ui, site, picker, additions, cells } = globalThis.TpuFilter;
   const group = site.groupId(location);
   if (globalThis.TpuFilter.started) return;
   if (!group) {
@@ -112,19 +112,14 @@
     records = records.filter(record => table.contains(record.cell));
     for (const { cell, blocks } of parser.parse(table, group)) {
       cell.dataset.tpuPrepared = 'true';
-      const container = ui.element('div', 'tpu-cell');
-      const entries = blocks.map(({ nodes, lesson, inheritedHeading }) => {
-        const wrapper = ui.element('div', 'tpu-lesson');
-        if (inheritedHeading) wrapper.append(inheritedHeading.cloneNode(true));
-        wrapper.append(...nodes);
-        container.append(wrapper);
-        return { wrapper, lesson, controls: lesson ? controls(lesson, wrapper) : null };
-      });
-      // Move the original nodes rather than cloning links or replacing their listeners.
-      cell.replaceChildren(container);
-      records.push({ cell, container, entries, background: {
-        value: cell.style.getPropertyValue('background-color'), priority: cell.style.getPropertyPriority('background-color'),
-      } });
+      const record = cells.create(cell);
+      for (const { nodes, lesson, inheritedHeading } of blocks) {
+        if (inheritedHeading) nodes.unshift(inheritedHeading.cloneNode(true));
+        cells.append(record, nodes, lesson, controls);
+      }
+      // Move the original nodes to preserve their event listeners.
+      cell.replaceChildren(record.container);
+      records.push(record);
     }
     render();
   }
@@ -133,10 +128,8 @@
     const complete = imports.sync(state.additions || [], records, controls);
     if (!complete) setPanelVisible(true);
     let hiddenCount = 0;
-    for (const { cell, entries, background } of records) {
-      let visible = 0;
-      let tint;
-      for (const entry of entries) {
+    for (const record of records) {
+      for (const entry of record.entries) {
         let reason = '';
         if (entry.lesson && ready) {
           if (entry.addition) {
@@ -145,11 +138,6 @@
         }
         entry.wrapper.hidden = Boolean(reason) && !full;
         entry.wrapper.classList.toggle('tpu-is-hidden', Boolean(reason));
-        entry.wrapper.classList.toggle('tpu-divider', !entry.wrapper.hidden && visible > 0);
-        if (!entry.wrapper.hidden) {
-          if (!visible) tint = entry.color ? { value: entry.color, priority: 'important' } : background;
-          visible++;
-        }
         if (!entry.lesson) continue;
         if (reason) hiddenCount++;
         const { bar, actions, restore, badge } = entry.controls;
@@ -160,14 +148,7 @@
         badge.hidden = !reason;
         for (const node of [...actions, restore]) node.disabled = busy || !ready;
       }
-      cell.classList.toggle('tpu-empty', visible === 0);
-      // Subject tints are inline !important. Remove only that declaration so the
-      // site's own cell styling, such as today's column, stays visible.
-      if (tint?.value) {
-        cell.style.setProperty('background-color', tint.value, tint.priority);
-      } else {
-        cell.style.removeProperty('background-color');
-      }
+      cells.paint(record);
     }
     panel.render(state, hiddenCount, full);
     panel.error(panelMessage || (complete ? '' : t('sourceFailed')));
