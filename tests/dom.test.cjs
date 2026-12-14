@@ -382,3 +382,42 @@ test('successful skip closes the menu and focuses the remaining lesson or full v
   app.click(app.visible('lecture')[0], 'Пропустить пару'); await tick();
   assert.equal(app.document.activeElement, app.visible('lecture')[0].querySelector('.tpu-restore'));
 });
+test('search resolves only TPU group calendars and uses the final ID', async t => {
+  const app = setup();
+  t.after(() => app.window.close());
+  const { search, resolveTarget } = app.window.TpuFilter.sources;
+  const row = { text: '8К31', id: '99', url: '/redirect/kalendar.html?hash=abcd', html: '8К31 (<span>ИШИТР - План</span>)' };
+  app.window.fetch = async (href, options) => {
+    assert.equal(options.mode, 'same-origin');
+    assert.equal(new URL(href).searchParams.get('q'), '8К');
+    return { ok: true, json: async () => ({ result: [row, { ...row, url: '//other.com' }, { ...row, html: '101' }] }) };
+  };
+  const choices = await search('8К');
+  assert.equal(choices.length, 1);
+  app.window.fetch = async () => ({ ok: true, url: groupUrl() });
+  assert.equal((await resolveTarget(choices[0])).group, '900001');
+  app.window.fetch = async () => ({ ok: true, url: groupUrl('ro-rasp') });
+  await assert.rejects(resolveTarget(choices[0]), /unknownGroup/);
+});
+test('source imports retain room links, omit active markup and recognize teacher consultations only', async t => {
+  const app = setup();
+  t.after(() => app.window.close());
+  const { parser, sources } = app.window.TpuFilter;
+  const doc = new app.window.DOMParser().parseFromString(fixture, 'text/html');
+  doc.title = 'Расписание для преподавателя «Орлова Татьяна Николаевна» / Расписание ТПУ';
+  const table = doc.querySelector('table');
+  const label = parser.sourceLabel(doc, true, '101');
+  assert.equal(label, 'Орлова Татьяна Николаевна');
+  const cell = doc.querySelector('#unknown');
+  cell.innerHTML = '<div>Консультация (<b title="Консультация">КС</b>)</div>' +
+    '<div><a href="/pomeschenie_1/2026/10/view.html" onclick="bad()">101</a>' +
+    '<a href="javascript:bad()">bad</a><img src="bad"><script>bad()</script></div>';
+  const items = sources.read(table, { group: '101', teacherPage: true, sourceLabel: label },
+    new URL(groupUrl().replace('gruppa_900001', 'user_101')));
+  assert.equal(items.length, 1);
+  assert.equal(items[0].lesson.subject, 'Консультация');
+  assert.equal(items[0].lesson.teacherIds[0], '101');
+  assert.equal(items[0].content.querySelector('script, img, [onclick], [href^="javascript"]'), null);
+  assert.ok(items[0].content.querySelector('a[href*="pomeschenie_1"]'));
+  assert.ok(items[0].content.querySelector('a[href*="user_101"]'));
+});
