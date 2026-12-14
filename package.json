@@ -1,17 +1,17 @@
 {
   "name": "tpu-schedule-filter",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "MIT",
   "private": true,
-  "description": "Local, precise lesson filtering for TPU timetables in Firefox, Zen and Chromium browsers",
+  "description": "Customize TPU timetables with local filters, classes from other groups and instructor consultations",
   "scripts": {
     "test": "node --test --experimental-test-isolation=none tests/*.test.cjs",
     "check": "node scripts/check.cjs",
     "lint": "web-ext lint --source-dir src/extension --warnings-as-errors",
     "dev": "web-ext run --source-dir src/extension",
     "build": "npm run build:firefox",
-    "build:firefox": "node scripts/build-firefox.cjs && web-ext build --source-dir dist/firefox --artifacts-dir dist --filename tpu-schedule-filter-firefox-{version}.zip --overwrite-dest",
-    "build:chromium": "node scripts/build-chromium.cjs && web-ext build --source-dir dist/chromium --artifacts-dir dist --filename tpu-schedule-filter-chromium-{version}.zip --overwrite-dest"
+    "build:firefox": "node scripts/build-firefox.cjs && web-ext build --source-dir dist/firefox --artifacts-dir dist --filename clean-timetable-for-tpu-firefox-{version}.zip --overwrite-dest",
+    "build:chromium": "node scripts/build-chromium.cjs && web-ext build --source-dir dist/chromium --artifacts-dir dist --filename clean-timetable-for-tpu-chrome-{version}.zip --overwrite-dest"
   },
   "engines": { "node": ">=22.23.1" },
   "devDependencies": { "jsdom": "27.2.0", "web-ext": "10.8.0" }

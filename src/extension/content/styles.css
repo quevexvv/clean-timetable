@@ -33,6 +33,21 @@
 .tpu-cell { display: flex; flex-direction: column; justify-content: center; min-height: 64px; width: 100%; }
 .tpu-cell > .tpu-lesson { padding: 6px 2px; flex: 1 0 auto; overflow-wrap: anywhere; }
 .tpu-cell > .tpu-divider { border-top: 1px solid currentColor; margin-top: 5px; padding-top: 10px; }
+/* The row still grows with its contents. Give the flex column the full cell height. */
+.timetable td.cell.tpu-mixed {
+  padding: 0 !important; height: 0;
+  /* Do not fade the old cell tint behind translucent lesson backgrounds. */
+  transition: none !important;
+}
+.tpu-mixed > .tpu-cell { height: 100%; }
+/* Gecko needs a percentage on the table cell to include the column's intrinsic height. */
+@supports (-moz-appearance: none) {
+  .timetable td.cell.tpu-mixed { height: 100%; }
+}
+.tpu-mixed > .tpu-cell > .tpu-lesson {
+  display: flex; flex-direction: column; justify-content: center;
+  margin: 0; padding: 10px 6px; box-sizing: border-box;
+}
 .tpu-cell > .tpu-is-hidden { outline: 1px dashed #9a6616; outline-offset: -2px; }
 .tpu-actions { margin-top: 5px; }
 .tpu-actions summary { display: list-item; list-style-position: inside; width: fit-content; margin: 0 auto; min-height: 26px; box-sizing: border-box; padding: 4px 7px; border-radius: 4px; cursor: pointer; font: 12px/1.4 system-ui, sans-serif; }
@@ -66,3 +81,12 @@
   .tpu-toggle input:checked + .tpu-switch-track { color: HighlightText; background: Highlight; border-color: Highlight; }
   .tpu-toggle input:focus-visible + .tpu-switch-track { outline-color: Highlight; }
 }
+.tpu-picker .tpu-search {
+  box-sizing: border-box; width: 100%; padding: 8px 10px; font: inherit;
+  color: inherit; background: transparent; border: 1px solid #9bb5c9; border-radius: 5px;
+}
+.tpu-picker .tpu-search:focus-visible { outline: 2px solid #2682be; outline-offset: 1px; }
+.tpu-picker .tpu-results { max-height: 32vh; overflow-y: auto; }
+.tpu-picker .tpu-results .tpu-button { display: block; width: 100%; margin: 4px 0; text-align: left; }
+.tpu-picker .tpu-error:not(:empty) { margin-top: 8px; }
+.tpu-source { flex-basis: 100%; font: 12px/1.4 system-ui, sans-serif; }

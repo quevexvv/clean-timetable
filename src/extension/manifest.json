@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Clean Timetable for TPU",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "__MSG_extensionDescription__",
   "default_locale": "ru",
   "permissions": ["storage"],
@@ -26,10 +26,12 @@
   },
   "content_scripts": [{
     "matches": [
-      "https://my-rasp.tpu.ru/gruppa_*/view.html", "https://my-rasp.tpu.ru/gruppa_*/*/view.html",
-      "https://ro-rasp.tpu.ru/gruppa_*/view.html", "https://ro-rasp.tpu.ru/gruppa_*/*/view.html"
+      "https://my-rasp.tpu.ru/gruppa_*/view.html", "https://my-rasp.tpu.ru/gruppa_*/view.html?*",
+      "https://my-rasp.tpu.ru/user_*/view.html", "https://my-rasp.tpu.ru/user_*/view.html?*",
+      "https://ro-rasp.tpu.ru/gruppa_*/view.html", "https://ro-rasp.tpu.ru/gruppa_*/view.html?*",
+      "https://ro-rasp.tpu.ru/user_*/view.html", "https://ro-rasp.tpu.ru/user_*/view.html?*"
     ],
-    "js": ["core/site.js", "core/rules.js", "content/parser.js", "content/ui.js", "content/app.js"],
+    "js": ["core/site.js", "core/rules.js", "content/parser.js", "content/ui.js", "content/cells.js", "content/sources.js", "content/picker.js", "content/additions.js", "content/app.js"],
     "css": ["content/styles.css"],
     "run_at": "document_idle"
   }]

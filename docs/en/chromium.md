@@ -6,7 +6,7 @@ Installation requires a browser running Chromium 109 or later.
 
 ## Install the release ZIP
 
-1. Download the [Chromium ZIP from the v1.1.0 release](https://github.com/quevexvv/clean-timetable/releases/download/v1.1.0/tpu-schedule-filter-chromium-1.1.0.zip).
+1. Download the [Chromium ZIP from the v1.2.0 release](https://github.com/quevexvv/clean-timetable/releases/download/v1.2.0/Clean-Timetable-for-TPU-Chrome-1.2.0.zip).
 2. Find the downloaded Chromium ZIP and extract it. Open the extracted folder and find `manifest.json`.
 3. Paste the extensions page address from the table below into your browser's address bar and press Enter. Enable **Developer mode**.
 4. Select **Load unpacked** and choose the entire folder containing `manifest.json`. **Clean Timetable for TPU** will appear in the extensions list.

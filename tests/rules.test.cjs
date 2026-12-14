@@ -57,3 +57,60 @@ test('invalid and future data are rejected', () => {
   assert.throws(() => rules.change(rules.emptyState(), 'skip', { ...base, date: undefined }));
   assert.throws(() => rules.change(rules.emptyState(), 'anything', base));
 });
+test('subscriptions track a class across moves and isolate exceptions by source and slot', () => {
+  const item = { ...base, sourceLabel: '8К31' };
+  const subscribed = rules.changeAddition(rules.emptyState(), 'subscribe', item);
+  const moved = { ...item, date: '2026-11-09', time: '10:25', room: '205' };
+  const skipped = rules.changeAddition(subscribed, 'skip', moved);
+  const [entry] = skipped.additions;
+  assert.equal(entry.date, undefined);
+  assert.ok(rules.matches(entry, item));
+  assert.ok(rules.matches(entry, moved));
+  for (const change of [{ group: '2' }, { teacherPage: true }, { type: 'ПР' },
+    { teacherIds: ['2'] }, { subject: 'Физика' }]) {
+    assert.equal(rules.matches(entry, { ...moved, ...change }), false);
+  }
+  assert.deepEqual(entry.skipped, [rules.slot(moved)]);
+  assert.deepEqual(rules.changeAddition(skipped, 'restore', moved), subscribed);
+  assert.deepEqual(rules.changeAddition(skipped, 'remove', entry).additions, []);
+  assert.deepEqual(subscribed.additions[0].skipped, []);
+});
+
+test('one-off additions are idempotent and can be upgraded to a subscription', () => {
+  const item = { ...base, sourceLabel: '8К31' };
+  const once = rules.changeAddition(rules.emptyState(), 'add', item);
+  assert.deepEqual(rules.changeAddition(once, 'add', item), once);
+  assert.equal(rules.matches(once.additions[0], { ...item, time: '10:25' }), false);
+  const next = rules.changeAddition(once, 'add', { ...item, time: '10:25' });
+  assert.equal(next.additions.length, 2);
+  assert.equal(rules.changeAddition(next, 'remove', item).additions.length, 1);
+  const all = rules.changeAddition(next, 'subscribe', item);
+  assert.equal(all.additions.length, 1);
+  assert.deepEqual(rules.changeAddition(all, 'add', item), all);
+  assert.throws(() => rules.validateState({ ...all, additions: [{}] }));
+});
+test('a shared class remains visible while one subscribed source still offers it', () => {
+  const first = { ...base, sourceLabel: 'A' };
+  const second = { ...first, group: '123', sourceLabel: 'B' };
+  const weeks = new Map([first, second].map(item => [rules.sourceId(item), [{ lesson: item }]]));
+  let state = rules.changeAddition(rules.emptyState(), 'subscribe', first);
+  state = rules.changeAddition(state, 'subscribe', second);
+  state = rules.changeAddition(state, 'skip', first);
+  for (const order of [state.additions, [...state.additions].reverse()]) {
+    const chosen = rules.selectAdditions(order, weeks, []);
+    assert.equal(chosen.length, 1);
+    assert.equal(chosen[0].item.lesson, second);
+    assert.equal(chosen[0].skipped, false);
+    assert.equal(rules.selectAdditions(order, weeks, [base]).length, 0);
+  }
+  state = rules.changeAddition(state, 'skip', second);
+  assert.equal(rules.selectAdditions(state.additions, weeks, [])[0].skipped, true);
+});
+test('saved teacher sources must identify a consultation with exactly that instructor', () => {
+  const item = { ...base, group: '101', teacherPage: true, sourceLabel: 'Орлова', type: 'КС' };
+  const state = rules.changeAddition(rules.emptyState(), 'subscribe', item);
+  const [entry] = state.additions;
+  for (const change of [{ type: 'ПР' }, { teacherIds: ['102'] }, { teacherIds: ['101', '102'] }]) {
+    assert.throws(() => rules.validateState({ ...state, additions: [{ ...entry, ...change }] }), /unsupportedRules/);
+  }
+});

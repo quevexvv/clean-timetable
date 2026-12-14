@@ -11,17 +11,29 @@
       const data = await storage.get(name);
       return data[name] === undefined ? rules.emptyState() : rules.validateState(data[name]);
     }
-    function update(group, action, item) {
+    function write(group, change, extra = {}) {
       const operation = tail.then(async () => {
-        if (item.group !== group) throw new rules.RuleError('groupMismatch');
-        const state = rules.change(await get(group), action, item);
-        await storage.set({ [key(group)]: state });
+        const state = change(await get(group));
+        await storage.set({ [key(group)]: state, ...extra });
         return state;
       });
       tail = operation.catch(() => {});
       return operation;
     }
-    return { get, update };
+    function update(group, action, item) {
+      return write(group, state => {
+        if (item.group !== group) throw new rules.RuleError('groupMismatch');
+        return rules.change(state, action, item);
+      });
+    }
+    function add(target, action, item) {
+      return write(target.group, state => rules.changeAddition(state, action, item),
+        { tpuLastTarget: { group: target.group, label: target.label } });
+    }
+    function editAddition(group, action, item) {
+      return write(group, state => rules.changeAddition(state, action, item));
+    }
+    return { get, update, add, editAddition };
   }
   globalThis.TpuFilter.createStore = createStore;
   if (typeof module !== 'undefined') module.exports = createStore;
