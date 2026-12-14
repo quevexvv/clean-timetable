@@ -72,9 +72,9 @@
     }
     return result;
   }
-  function parse(table, group, teacher) {
+  function parse(table, group, teacher, slots = grid(table)) {
     const result = [];
-    for (const { cell, date, time } of grid(table)) {
+    for (const { cell, date, time } of slots) {
       if (!cell.matches('td.cell') || cell.dataset.tpuPrepared || cell.querySelector('.encrypt, .tpu-cell')) continue;
       const context = { group, date, time };
       let previous;

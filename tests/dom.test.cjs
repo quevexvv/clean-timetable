@@ -748,3 +748,44 @@ test('calendar search tolerates presentation changes and validates timetable lin
   assert.equal(weekUrl('user_101', new URL(base + '?date=02.11.2026')).pathname, '/user_101/2026/10/view.html');
   assert.throws(() => weekUrl('../other', new URL(base)));
 });
+test('a replaced cell is parsed again and reused native nodes follow their new date', async t => {
+  const app = setup();
+  t.after(() => app.window.close());
+  await tick();
+  const cell = app.document.querySelector('#lecture');
+  const next = new app.window.DOMParser().parseFromString(fixture, 'text/html').querySelector('#lab');
+  cell.replaceChildren(...next.childNodes);
+  await tick();
+  assert.equal(app.visible('lecture').length, 1);
+  assert.match(cell.querySelector('summary').getAttribute('aria-label'), /ЛБ/);
+  app.document.querySelectorAll('th')[3].textContent = '11.11.26';
+  await tick();
+  app.click(cell, 'Пропустить пару');
+  await tick();
+  const update = app.messages.find(message => message.kind === 'tpu:update');
+  assert.equal(update.lesson.type, 'ЛБ');
+  assert.equal(update.lesson.date, '2026-11-11');
+  assert.equal(update.lesson.time, '08:30');
+});
+test('reusing a table for a new week cancels pending imports and ignores stale completions', async t => {
+  const state = rules.changeAddition(rules.emptyState(), 'subscribe', imported);
+  const app = withImports(t, state, []);
+  const loads = [];
+  app.window.TpuFilter.sources.loadWeek = (source, dates, signal) =>
+    new Promise(resolve => loads.push({ dates, signal, resolve }));
+  await tick();
+  assert.equal(loads.length, 1);
+  const headers = app.document.querySelectorAll('th');
+  for (let i = 1; i < headers.length; i++) headers[i].textContent = String(i + 8).padStart(2, '0') + '.11.26';
+  await tick();
+  assert.equal(loads.length, 2);
+  assert.equal(loads[0].signal.aborted, true);
+  assert.ok(loads[1].dates.has('2026-11-09'));
+  const current = { ...imported, date: '2026-11-09' };
+  loads[1].resolve([{ lesson: current, content: app.document.createTextNode('current'), tint: { value: 'blue' } }]);
+  await tick();
+  loads[0].resolve([]);
+  await tick();
+  assert.equal(app.visible('double').length, 3);
+  assert.match(app.visible('double')[2].textContent, /current/);
+});

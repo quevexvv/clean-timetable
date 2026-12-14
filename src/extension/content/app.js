@@ -109,8 +109,27 @@
     return { bar, actions: [...buttons.querySelectorAll('button')], restore, badge };
   }
   function prepare() {
-    records = records.filter(record => table.contains(record.cell));
-    for (const { cell, blocks } of parser.parse(table, group)) {
+    const slots = parser.grid(table);
+    const byCell = new Map(slots.map(slot => [slot.cell, slot]));
+    records = records.filter(record => {
+      if (!table.contains(record.cell)) return false;
+      if (record.container.parentElement !== record.cell) {
+        delete record.cell.dataset.tpuPrepared;
+        record.cell.classList.remove('tpu-empty', 'tpu-mixed');
+        return false;
+      }
+      const slot = byCell.get(record.cell);
+      if (slot) {
+        for (const entry of record.entries) {
+          if (entry.lesson && !entry.addition) {
+            entry.lesson.date = slot.date;
+            entry.lesson.time = slot.time;
+          }
+        }
+      }
+      return true;
+    });
+    for (const { cell, blocks } of parser.parse(table, group, undefined, slots)) {
       cell.dataset.tpuPrepared = 'true';
       const record = cells.create(cell);
       for (const { nodes, lesson, inheritedHeading } of blocks) {

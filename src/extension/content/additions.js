@@ -25,6 +25,7 @@
     const pending = new Map();
     const failures = new Set();
     const days = new Map();
+    let week;
     function load(entries, dates) {
       const need = new Map(entries.filter(entry => !entry.date || dates.has(entry.date))
         .map(entry => [rules.sourceId(entry), entry]));
@@ -54,7 +55,12 @@
       if (!entries.length && !weeks.size && !pending.size && !failures.size && !days.size) return { complete: true, hidden: 0 };
       let grid = parser.grid(table);
       const dates = new Set(grid.map(slot => slot.date));
-      load(entries, dates);
+      const nextWeek = JSON.stringify([location.pathname, ...dates]);
+      if (week !== nextWeek) {
+        dispose();
+        week = nextWeek;
+      }
+      if (dates.size) load(entries, dates);
       const native = records.flatMap(record => record.entries.filter(e => !e.addition && e.lesson).map(e => e.lesson));
       const selected = rules.selectAdditions(entries, weeks, native)
         .filter(({ item }) => dates.has(item.lesson.date));
@@ -112,6 +118,9 @@
     }
     function dispose() {
       for (const controller of pending.values()) controller.abort();
+      pending.clear();
+      failures.clear();
+      weeks.clear();
     }
     return { sync, dispose };
   }
