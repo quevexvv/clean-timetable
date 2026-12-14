@@ -19,9 +19,12 @@
       date: value.date, time: value.time,
     };
   }
+  function classFields(item) {
+    return [item.subject.toLocaleLowerCase('ru'), item.teacherIds, item.type];
+  }
   function ruleKey(value) {
     const item = lesson(value);
-    return JSON.stringify([item.group, item.subject.toLocaleLowerCase('ru'), item.teacherIds, item.type]);
+    return JSON.stringify([item.group, ...classFields(item)]);
   }
   function occurrenceKey(value) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value.date) || !/^\d{2}:\d{2}$/.test(value.time)) {
@@ -49,19 +52,22 @@
   const slot = item => `${item.date}T${item.time}`;
   function selectAdditions(entries, weeks, native) {
     // A shared lecture can be listed under several groups in the same slot.
-    const identity = item => occurrenceKey({ ...item, group: '0' });
+    const identity = item => JSON.stringify([...classFields(lesson(item)), item.date, item.time]);
     const seen = new Set(native.map(identity));
-    const selected = [];
+    const selected = new Map();
     for (const entry of entries) {
       for (const item of weeks.get(sourceId(entry)) || []) {
         if (!matches(entry, item.lesson)) continue;
         const key = identity(item.lesson);
         if (seen.has(key)) continue;
-        seen.add(key);
-        selected.push({ entry, item });
+        const skipped = entry.skipped.includes(slot(item.lesson));
+        // A skip belongs to its source. Prefer a still-active copy of a shared class.
+        if (!selected.has(key) || (selected.get(key).skipped && !skipped)) {
+          selected.set(key, { entry, item, skipped });
+        }
       }
     }
-    return selected;
+    return [...selected.values()];
   }
   function changeAddition(state, action, value) {
     const next = structuredClone(validateState(state));

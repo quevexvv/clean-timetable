@@ -89,3 +89,20 @@ test('one-off additions are idempotent and can be upgraded to a subscription', (
   assert.deepEqual(rules.changeAddition(all, 'add', item), all);
   assert.throws(() => rules.validateState({ ...all, additions: [{}] }));
 });
+test('a shared class remains visible while one subscribed source still offers it', () => {
+  const first = { ...base, sourceLabel: 'A' };
+  const second = { ...first, group: '123', sourceLabel: 'B' };
+  const weeks = new Map([first, second].map(item => [rules.sourceId(item), [{ lesson: item }]]));
+  let state = rules.changeAddition(rules.emptyState(), 'subscribe', first);
+  state = rules.changeAddition(state, 'subscribe', second);
+  state = rules.changeAddition(state, 'skip', first);
+  for (const order of [state.additions, [...state.additions].reverse()]) {
+    const chosen = rules.selectAdditions(order, weeks, []);
+    assert.equal(chosen.length, 1);
+    assert.equal(chosen[0].item.lesson, second);
+    assert.equal(chosen[0].skipped, false);
+    assert.equal(rules.selectAdditions(order, weeks, [base]).length, 0);
+  }
+  state = rules.changeAddition(state, 'skip', second);
+  assert.equal(rules.selectAdditions(state.additions, weeks, [])[0].skipped, true);
+});
