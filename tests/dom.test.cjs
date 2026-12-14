@@ -548,3 +548,17 @@ test('shared classes are deduplicated and source failures leave the native table
   await tick();
   assert.equal(failed.visible('double').length, 1);
 });
+test('removing an addition restores the original tint and preserves unknown timetable content', async t => {
+  const occurrence = { ...imported, date: '2026-11-05', time: '12:40' };
+  const unknown = { ...occurrence, time: '10:25' };
+  const app = withImports(t, rules.changeAddition(rules.emptyState(), 'subscribe', imported), [occurrence, unknown]);
+  const empty = app.document.querySelector('tbody tr:last-child td:last-child');
+  empty.style.setProperty('background-color', 'red', 'important');
+  await tick();
+  assert.equal(app.document.querySelector('#unknown').textContent, 'Неизвестный формат занятия');
+  assert.equal(empty.style.backgroundColor, 'rgb(20, 40, 60)');
+  app.click(empty, 'Отписаться');
+  await tick();
+  assert.equal(empty.style.backgroundColor, 'red');
+  assert.equal(empty.style.getPropertyPriority('background-color'), 'important');
+});

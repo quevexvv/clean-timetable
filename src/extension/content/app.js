@@ -146,8 +146,9 @@
         entry.wrapper.hidden = Boolean(reason) && !full;
         entry.wrapper.classList.toggle('tpu-is-hidden', Boolean(reason));
         entry.wrapper.classList.toggle('tpu-divider', !entry.wrapper.hidden && visible > 0);
-        if (!entry.wrapper.hidden && visible++ === 0) {
-          tint = entry.color ? { value: entry.color, priority: 'important' } : background;
+        if (!entry.wrapper.hidden) {
+          if (!visible) tint = entry.color ? { value: entry.color, priority: 'important' } : background;
+          visible++;
         }
         if (!entry.lesson) continue;
         if (reason) hiddenCount++;

@@ -71,7 +71,7 @@
         if (record.extra && !record.entries.length) {
           record.container.remove();
           record.cell.classList.remove('tpu-empty');
-          record.cell.style.removeProperty('background-color');
+          record.cell.style.setProperty('background-color', record.background.value, record.background.priority);
           records.splice(records.indexOf(record), 1);
         }
       }
@@ -97,6 +97,8 @@
         if (cell.querySelector('.encrypt')) continue;
         let record = records.find(candidate => candidate.cell === cell);
         if (!record) {
+          // Don't recolor or obscure unrecognized native content.
+          if (cell.textContent.trim() || cell.children.length) { complete = false; continue; }
           const container = ui.element('div', 'tpu-cell');
           cell.append(container);
           record = { cell, container, extra: true, entries: [], background: {
