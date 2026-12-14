@@ -127,6 +127,7 @@ test('chromium manifest keeps shared sources and swaps only Chromium entry point
   assert.deepEqual(manifest.content_scripts[0].matches, original.content_scripts[0].matches);
   assert.deepEqual(manifest.content_scripts[0].matches, ['my-rasp', 'ro-rasp'].flatMap(host => [
     `https://${host}.tpu.ru/gruppa_*/view.html`, `https://${host}.tpu.ru/gruppa_*/*/view.html`,
+    `https://${host}.tpu.ru/user_*/view.html`, `https://${host}.tpu.ru/user_*/*/view.html`,
   ]));
   assert.deepEqual(manifest.permissions, ['storage']);
 });

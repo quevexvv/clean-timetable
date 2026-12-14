@@ -66,3 +66,11 @@
   .tpu-toggle input:checked + .tpu-switch-track { color: HighlightText; background: Highlight; border-color: Highlight; }
   .tpu-toggle input:focus-visible + .tpu-switch-track { outline-color: Highlight; }
 }
+.tpu-picker .tpu-search {
+  box-sizing: border-box; width: 100%; padding: 8px 10px; font: inherit;
+  color: inherit; background: transparent; border: 1px solid #9bb5c9; border-radius: 5px;
+}
+.tpu-picker .tpu-search:focus-visible { outline: 2px solid #2682be; outline-offset: 1px; }
+.tpu-picker .tpu-results { max-height: 32vh; overflow-y: auto; }
+.tpu-picker .tpu-results .tpu-button { display: block; width: 100%; margin: 4px 0; text-align: left; }
+.tpu-picker .tpu-error:not(:empty) { margin-top: 8px; }

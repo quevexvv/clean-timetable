@@ -27,9 +27,11 @@
   "content_scripts": [{
     "matches": [
       "https://my-rasp.tpu.ru/gruppa_*/view.html", "https://my-rasp.tpu.ru/gruppa_*/*/view.html",
-      "https://ro-rasp.tpu.ru/gruppa_*/view.html", "https://ro-rasp.tpu.ru/gruppa_*/*/view.html"
+      "https://my-rasp.tpu.ru/user_*/view.html", "https://my-rasp.tpu.ru/user_*/*/view.html",
+      "https://ro-rasp.tpu.ru/gruppa_*/view.html", "https://ro-rasp.tpu.ru/gruppa_*/*/view.html",
+      "https://ro-rasp.tpu.ru/user_*/view.html", "https://ro-rasp.tpu.ru/user_*/*/view.html"
     ],
-    "js": ["core/site.js", "core/rules.js", "content/parser.js", "content/sources.js", "content/ui.js", "content/app.js"],
+    "js": ["core/site.js", "core/rules.js", "content/parser.js", "content/sources.js", "content/ui.js", "content/picker.js", "content/app.js"],
     "css": ["content/styles.css"],
     "run_at": "document_idle"
   }]

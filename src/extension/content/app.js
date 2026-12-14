@@ -1,7 +1,14 @@
 (() => {
-  const { rules, parser, ui, site } = globalThis.TpuFilter;
+  const { rules, parser, ui, site, picker } = globalThis.TpuFilter;
   const group = site.groupId(location);
-  if (!group || globalThis.TpuFilter.started) return;
+  if (globalThis.TpuFilter.started) return;
+  if (!group) {
+    if (site.teacherPageId(location)) {
+      globalThis.TpuFilter.started = true;
+      picker.consultations();
+    }
+    return;
+  }
   const t = browser.i18n.getMessage.bind(browser.i18n);
   const locale = t('locale');
   globalThis.TpuFilter.started = true;
@@ -89,7 +96,7 @@
     restore.classList.add('tpu-restore');
     const badge = ui.element('span', 'tpu-badge');
     bar.lang = badge.lang = restore.lang = locale;
-    buttons.append(hide, skip);
+    buttons.append(hide, skip, picker.addButton(item, bar));
     bar.append(summary, buttons);
     wrapper.append(badge, bar, restore);
     return { bar, hide, skip, restore, badge };

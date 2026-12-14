@@ -30,7 +30,7 @@ function setup({ url = groupUrl(), failRead = false, failWrite = false, html = f
   const extensionId = 'test@local.invalid';
   window.structuredClone = structuredClone;
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
-  window.HTMLDialogElement.prototype.close = function () { this.open = false; };
+  window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event('close')); };
   window.browser = {
     i18n: mockI18n(locale),
     runtime: {
@@ -38,11 +38,17 @@ function setup({ url = groupUrl(), failRead = false, failWrite = false, html = f
       onMessage: { addListener(listener) { incoming.push(listener); } },
       async sendMessage(message) {
         messages.push(message);
-        try { return { state: message.kind === 'tpu:get' ? await store.get('900001') : await store.update('900001', message.action, message.lesson) }; }
+        try {
+          if (message.kind === 'tpu:add') {
+            await store.add(message.target, message.action, { ...message.lesson, teacherPage: url.includes('/user_') });
+            return { saved: true };
+          }
+          if (message.kind === 'tpu:edit-addition') return { state: await store.editAddition('900001', message.action, message.lesson) };
+          return { state: message.kind === 'tpu:get' ? await store.get('900001') : await store.update('900001', message.action, message.lesson) }; }
         catch (error) { return { error: error.message }; }
       },
     },
-    storage: { onChanged: { addListener(listener) { listeners.push(listener); } } },
+    storage: { local: adapter, onChanged: { addListener(listener) { listeners.push(listener); } } },
   };
   const load = name => window.eval(readFileSync(join(__dirname, '../src/extension', name), 'utf8'));
   scripts.forEach(load);
@@ -420,4 +426,52 @@ test('source imports retain room links, omit active markup and recognize teacher
   assert.equal(items[0].content.querySelector('script, img, [onclick], [href^="javascript"]'), null);
   assert.ok(items[0].content.querySelector('a[href*="pomeschenie_1"]'));
   assert.ok(items[0].content.querySelector('a[href*="user_101"]'));
+});
+test('picker searches, remembers a successful target and keeps failed saves editable', async t => {
+  const app = setup();
+  t.after(() => app.window.close());
+  await tick();
+  app.window.TpuFilter.sources.search = async query => [{ label: query, group: '200' }];
+  const lesson = app.visible('lecture')[0];
+  app.click(lesson, 'Добавить в расписание');
+  const dialog = app.document.querySelector('.tpu-picker');
+  const field = dialog.querySelector('input');
+  field.value = '8К31';
+  field.dispatchEvent(new app.window.Event('input'));
+  await new Promise(resolve => setTimeout(resolve, 270));
+  app.click(dialog, '8К31');
+  app.click(dialog, 'Добавлять всегда');
+  await tick();
+  assert.ok(!dialog.isConnected);
+  assert.equal(app.data.tpuLastTarget.label, '8К31');
+  assert.equal((await app.store.get('200')).additions[0].date, undefined);
+  app.click(lesson, 'Добавить в расписание');
+  await tick();
+  assert.equal(app.document.querySelector('.tpu-picker input').value, '8К31');
+  const failed = setup({ failWrite: true, data: app.data });
+  t.after(() => failed.window.close());
+  await tick();
+  failed.click(failed.visible('lab')[0], 'Добавить в расписание');
+  await tick();
+  const picker = failed.document.querySelector('.tpu-picker');
+  failed.click(picker, 'Добавить пару');
+  await tick();
+  assert.match(picker.querySelector('.tpu-error').textContent, /Не удалось/);
+  assert.equal(picker.querySelector('input').disabled, false);
+});
+test('teacher pages offer addition only on consultations', async t => {
+  const html = fixture.replace('Неизвестный формат занятия', '<div>Консультация (<b title="Консультация">КС</b>)</div>');
+  const app = setup({ html, url: 'https://ro-rasp.tpu.ru/user_101/2026/10/view.html',
+    data: { tpuLastTarget: { group: '200', label: '8К31' } } });
+  t.after(() => app.window.close());
+  await tick();
+  assert.equal(app.document.querySelectorAll('.tpu-actions').length, 1);
+  app.click(app.document.querySelector('#unknown'), 'Добавить в расписание');
+  await tick();
+  app.click(app.document.querySelector('.tpu-picker'), 'Добавить пару');
+  await tick();
+  const [entry] = (await app.store.get('200')).additions;
+  assert.equal(entry.date, '2026-11-05');
+  assert.equal(entry.teacherPage, true);
+  assert.equal(entry.teacherIds[0], '101');
 });
