@@ -13,6 +13,11 @@
       if (origins.has(url.origin)) return /^\/user_(\d+)\//.exec(url.pathname)?.[1];
     } catch { /* Ignore malformed links. */ }
   }
+  function teacherPageId(url) {
+    if (origins.has(url.origin)) {
+      return /^\/user_(\d+)\/(?:\d+\/\d+\/)?view\.html$/.exec(url.pathname)?.[1];
+    }
+  }
 
-  (globalThis.TpuFilter ||= {}).site = { groupId, teacherId };
+  (globalThis.TpuFilter ||= {}).site = { groupId, teacherId, teacherPageId };
 })();

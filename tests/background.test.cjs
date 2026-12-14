@@ -88,3 +88,30 @@ test('background serializes updates across both sites and returns the same group
     assert.deepEqual(Array.from(state.rules, rule => rule.teacherIds[0]), ['1', '2']);
   }
 });
+test('only explicit additions cross groups, and teacher pages can only add their consultations', async () => {
+  const send = background();
+  const target = { group: '900002', label: '8К32' };
+  const destination = { ...sender, url: sender.url.replace('900001', target.group) };
+  const lesson = { group: '900001', sourceLabel: '8К31', subject: 'Физика', type: 'ПР',
+    teacherIds: ['1'], time: '08:30', date: '2026-11-02' };
+  const message = { kind: 'tpu:add', action: 'subscribe', lesson, target };
+  for (const change of [{ target: { ...target, group: lesson.group } }, { action: 'remove' },
+    { lesson: { ...lesson, group: '123' } }, { target: { ...target, group: '../' } }]) {
+    assert.ok((await send({ ...message, ...change }, sender)).error);
+  }
+  const teacher = { ...sender, url: 'https://ro-rasp.tpu.ru/user_1/view.html' };
+  assert.ok((await send({ ...message, lesson: { ...lesson, group: '1' } }, teacher)).error);
+  const consultation = { ...lesson, type: 'КС', subject: 'Консультация', group: '1' };
+  const results = await Promise.all([send(message, publicSender),
+    send({ ...message, lesson: consultation }, teacher),
+    send({ kind: 'tpu:update', action: 'hide', lesson: { ...lesson, group: target.group } }, destination)]);
+  assert.ok(results.every(result => !result.error));
+  const { state } = await send({ kind: 'tpu:get' }, destination);
+  assert.equal(state.additions.length, 2);
+  assert.ok(state.additions.some(entry => entry.teacherPage));
+  assert.equal(state.rules.length, 1);
+  assert.equal((await send({ kind: 'tpu:get' }, sender)).state.additions, undefined);
+  const skip = { kind: 'tpu:edit-addition', action: 'skip', lesson };
+  assert.ok((await send(skip, teacher)).error);
+  assert.equal((await send(skip, destination)).state.additions[0].skipped.length, 1);
+});

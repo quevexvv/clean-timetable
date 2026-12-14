@@ -18,12 +18,29 @@
     }
   });
   browser.runtime.onMessage.addListener((message, sender) => {
-    if (!message || !['tpu:get', 'tpu:update'].includes(message.kind)) return undefined;
+    if (!message || !['tpu:get', 'tpu:update', 'tpu:add', 'tpu:edit-addition'].includes(message.kind)) return undefined;
     return (async () => {
       try {
-        const group = site.groupId(new URL(sender.url));
-        if (sender.id !== browser.runtime.id || !group) {
+        const url = new URL(sender.url);
+        const group = site.groupId(url);
+        const teacher = site.teacherPageId(url);
+        if (sender.id !== browser.runtime.id || (!group && !(teacher && message.kind === 'tpu:add'))) {
           throw new rules.RuleError('groupPageOnly');
+        }
+        const { target, action, lesson } = message;
+        if (message.kind === 'tpu:add') {
+          if (!['subscribe', 'add'].includes(action) || !target || typeof target.group !== 'string' ||
+              !/^\d+$/.test(target.group) || target.group === group || typeof target.label !== 'string' ||
+              !target.label.trim() || target.label.length > 200 || lesson.group !== (group || teacher) ||
+              (teacher && (lesson.type !== 'КС' || lesson.teacherIds.length !== 1 || lesson.teacherIds[0] !== teacher))) {
+            throw new rules.RuleError('groupMismatch');
+          }
+          await store.add(target, action, { ...lesson, teacherPage: Boolean(teacher) });
+          return { saved: true };
+        }
+        if (message.kind === 'tpu:edit-addition') {
+          if (!['remove', 'skip', 'restore'].includes(action)) throw new rules.RuleError('unknownAction');
+          return { state: await store.editAddition(group, action, lesson) };
         }
         const state = message.kind === 'tpu:get' ? await store.get(group) :
           await store.update(group, message.action, message.lesson);
