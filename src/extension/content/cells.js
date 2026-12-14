@@ -10,13 +10,37 @@
   function create(cell) {
     return { cell, container: ui.element('div', 'tpu-cell'), entries: [], background: tint(cell) };
   }
-  function append(record, nodes, lesson, controls, item, addition) {
+  function makeEntry(nodes, lesson, controls, tint, addition) {
     const wrapper = ui.element('div', 'tpu-lesson');
     wrapper.append(...nodes);
-    record.container.append(wrapper);
     const actions = lesson ? controls(lesson, wrapper, addition) : null;
-    record.entries.push({ wrapper, lesson, item, addition, controls: actions,
-      tint: item ? item.tint : record.background });
+    return { wrapper, lesson, controls: actions, tint };
+  }
+  function append(record, nodes, lesson, controls) {
+    const entry = makeEntry(nodes, lesson, controls, record.background);
+    record.entries.push(entry);
+    record.container.append(entry.wrapper);
+  }
+  function reconcile(record, choices, controls) {
+    // Keep native nodes and open menus intact as source weeks arrive out of order.
+    const retained = new Map(record.entries.filter(e => e.item).map(e => [e.item, e]));
+    const entries = record.entries.filter(e => !e.item);
+    for (const { item, entry: addition, skipped } of choices) {
+      let entry = retained.get(item);
+      if (entry && !!entry.addition.date === !!addition.date) {
+        retained.delete(item);
+      } else {
+        entry = makeEntry([item.content.cloneNode(true)], item.lesson, controls, item.tint, addition);
+      }
+      Object.assign(entry, { item, addition, skipped });
+      entries.push(entry);
+    }
+    for (const entry of retained.values()) entry.wrapper.remove();
+    entries.forEach(({ wrapper }, index) => {
+      const current = record.container.children[index];
+      if (current !== wrapper) record.container.insertBefore(wrapper, current || null);
+    });
+    record.entries = entries;
   }
   function paint({ cell, entries }) {
     const visible = entries.filter(entry => !entry.wrapper.hidden);
@@ -36,5 +60,5 @@
     cell.classList.remove('tpu-empty', 'tpu-mixed');
     setTint(cell, background);
   }
-  globalThis.TpuFilter.cells = { tint, create, append, paint, release };
+  globalThis.TpuFilter.cells = { tint, create, append, reconcile, paint, release };
 })();

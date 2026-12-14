@@ -125,21 +125,21 @@
   }
   function render() {
     if (!panel) return;
-    const complete = imports.sync(state.additions || [], records, controls);
+    const { complete, hidden } = imports.sync(state.additions || [], records, controls, full);
     if (!complete) setPanelVisible(true);
-    let hiddenCount = 0;
+    let hiddenCount = hidden;
     for (const record of records) {
       for (const entry of record.entries) {
         let reason = '';
         if (entry.lesson && ready) {
           if (entry.addition) {
-            if (entry.addition.skipped.includes(rules.slot(entry.lesson))) reason = 'skippedLesson';
+            if (entry.skipped) reason = 'skippedLesson';
           } else reason = rules.reason(state, entry.lesson);
         }
         entry.wrapper.hidden = Boolean(reason) && !full;
         entry.wrapper.classList.toggle('tpu-is-hidden', Boolean(reason));
         if (!entry.lesson) continue;
-        if (reason) hiddenCount++;
+        if (reason && !entry.addition) hiddenCount++;
         const { bar, actions, restore, badge } = entry.controls;
         bar.hidden = Boolean(reason);
         for (const action of actions) action.hidden = Boolean(reason);

@@ -9,7 +9,8 @@
       const row = table.rows[index];
       const next = grid.find(slot => slot.rowIndex === index && slot.column > column);
       const part = ui.element('td', 'cell');
-      for (const name of ['cur-day', 'hidden-xs']) part.classList.toggle(name, cell.classList.contains(name));
+      part.classList.add(...cell.classList);
+      part.classList.remove('free-day');
       if (index === rowIndex) cell.replaceWith(part);
       else row.insertBefore(part, next?.cell || null);
       parts.push(part);
@@ -49,31 +50,15 @@
         });
       }
     }
-    function sync(entries, records, controls) {
-      if (!entries.length && !weeks.size && !pending.size && !failures.size && !days.size) return true;
+    function sync(entries, records, controls, full) {
+      if (!entries.length && !weeks.size && !pending.size && !failures.size && !days.size) return { complete: true, hidden: 0 };
       let grid = parser.grid(table);
       const dates = new Set(grid.map(slot => slot.date));
       load(entries, dates);
       const native = records.flatMap(record => record.entries.filter(e => !e.addition && e.lesson).map(e => e.lesson));
-      const selected = rules.selectAdditions(entries, weeks, native);
-      const active = new Map(selected.map(({ item, entry }) => [item, entry]));
-      for (const record of [...records]) {
-        record.entries = record.entries.filter(entry => {
-          if (!entry.addition) return true;
-          if (active.has(entry.item) && !!active.get(entry.item).date === !!entry.addition.date) {
-            entry.addition = active.get(entry.item);
-            active.delete(entry.item);
-            return true;
-          }
-          entry.wrapper.remove();
-          return false;
-        });
-        if (record.extra && !record.entries.length) {
-          cells.release(record);
-          records.splice(records.indexOf(record), 1);
-        }
-      }
-      const occupied = new Set(selected.map(({ item }) => item.lesson.date));
+      const selected = rules.selectAdditions(entries, weeks, native)
+        .filter(({ item }) => dates.has(item.lesson.date));
+      const occupied = new Set(selected.filter(choice => full || !choice.skipped).map(({ item }) => item.lesson.date));
       for (const [date, restore] of days) {
         if (!occupied.has(date)) {
           restore();
@@ -82,29 +67,48 @@
         }
       }
       let complete = !failures.size;
-      for (const [item, addition] of active) {
-        const { lesson, content } = item;
-        if (!dates.has(lesson.date)) continue;
+      const placements = new Map();
+      for (const choice of selected) {
+        const { lesson } = choice.item;
         const first = grid.find(slot => slot.date === lesson.date);
-        if (first.cell.matches('.free-day') && first.rowIndex + first.cell.rowSpan <= table.rows.length) {
+        if (first.cell.matches('.free-day')) {
+          if (!full && choice.skipped) continue;
+          const end = first.rowIndex + first.cell.rowSpan;
+          const rows = [...table.rows].slice(first.rowIndex, end);
+          if (end > table.rows.length || !rows.some(row => parser.rowTime(row) === lesson.time)) {
+            complete = false;
+            continue;
+          }
           days.set(lesson.date, splitDay(table, grid, first));
           grid = parser.grid(table);
         }
         const cell = grid.find(slot => rules.slot(slot) === rules.slot(lesson))?.cell;
         if (!cell?.matches('td.cell')) { complete = false; continue; }
         if (cell.querySelector('.encrypt')) continue;
-        let record = records.find(candidate => candidate.cell === cell);
-        if (!record) {
-          // Don't recolor or obscure unrecognized native content.
-          if (cell.textContent.trim() || cell.children.length) { complete = false; continue; }
-          record = cells.create(cell);
-          record.extra = true;
-          cell.append(record.container);
-          records.push(record);
-        }
-        cells.append(record, [content.cloneNode(true)], lesson, controls, item, addition);
+        if (!placements.has(cell)) placements.set(cell, []);
+        placements.get(cell).push(choice);
       }
-      return complete;
+      for (const record of [...records]) {
+        const choices = placements.get(record.cell);
+        if (choices || record.entries.some(entry => entry.addition)) {
+          cells.reconcile(record, choices || [], controls);
+          placements.delete(record.cell);
+        }
+        if (record.extra && !record.entries.length) {
+          cells.release(record);
+          records.splice(records.indexOf(record), 1);
+        }
+      }
+      for (const [cell, choices] of placements) {
+        // Don't recolor or obscure unrecognized native content.
+        if (cell.textContent.trim() || cell.children.length) { complete = false; continue; }
+        const record = cells.create(cell);
+        record.extra = true;
+        cells.reconcile(record, choices, controls);
+        cell.append(record.container);
+        records.push(record);
+      }
+      return { complete, hidden: selected.filter(choice => choice.skipped).length };
     }
     function dispose() {
       for (const controller of pending.values()) controller.abort();

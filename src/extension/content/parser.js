@@ -48,13 +48,16 @@
     const label = teacher ? /преподавателя «([^»]+)»/i.exec(title) : /группы ([^/]+)/i.exec(title);
     return normalize(label?.[1] || id).slice(0, 200);
   }
+  function rowTime(row) {
+    return /\b([012]\d:[0-5]\d)\b/.exec(row.cells[0]?.getAttribute('title') || row.cells[0]?.textContent || '')?.[1];
+  }
   function grid(table) {
     const occupiedUntil = [];
     const dates = [];
     const result = [];
     for (const [rowIndex, row] of [...table.rows].entries()) {
       let column = 0;
-      const time = /\b([012]\d:[0-5]\d)\b/.exec(row.cells[0]?.getAttribute('title') || row.cells[0]?.textContent || '')?.[1];
+      const time = rowTime(row);
       for (const cell of row.cells) {
         while ((occupiedUntil[column] || 0) > rowIndex) column++;
         if (cell.tagName === 'TH') dates[column] = dateFrom(cell.textContent);
@@ -90,7 +93,7 @@
     }
     return result;
   }
-  const api = { parse, dateFrom, grid, sourceLabel };
+  const api = { parse, dateFrom, grid, rowTime, sourceLabel };
   globalThis.TpuFilter.parser = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();
