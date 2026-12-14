@@ -2,7 +2,7 @@
 
 [Русский](README.md)
 
-Hide classes you don't need on the Tomsk Polytechnic University timetable. Both sites use the same rules for a group, stored locally in your browser. [my-rasp](https://my-rasp.tpu.ru/) · [ro-rasp](https://ro-rasp.tpu.ru/)
+Hide classes, add classes from other groups, and follow instructor consultations on the Tomsk Polytechnic University timetable. Both sites use the same rules for a group, stored locally in your browser. [my-rasp](https://my-rasp.tpu.ru/) · [ro-rasp](https://ro-rasp.tpu.ru/)
 
 The extension follows your browser language. It supports Russian and English and defaults to Russian for other languages.
 
@@ -39,6 +39,19 @@ To hide a class, open **Configure** below it.
 - The **Full timetable** switch in the panel shows hidden classes. **Restore this class** restores one occurrence and keeps the recurring rule in place.
 
 Remove a recurring rule under **Recurring rules**. One-off skips remain in effect. The filter changes how your group's timetable appears in the browser.
+
+### Add a class from another timetable
+
+This feature is available when building from source on this branch. The v1.1.0 release predates it.
+
+Open another group's class or a consultation on an instructor's timetable. Choose **Configure → Add to timetable** and select your group. The extension remembers your last selection.
+
+- **Add this class** applies only to the selected date and time.
+- **Always add** follows all classes with the same subject, instructor and class type in the source group. A consultation subscription follows the selected instructor.
+
+When you open a week, the extension loads the source timetables from the current TPU site. Reload to see schedule changes and cancellations. Group searches send your query to the TPU site. Your changes stay in your browser.
+
+Use **Configure** on an added class to see its source, skip one occurrence or unsubscribe. Manage all additions under **Added classes** in **My timetable**.
 
 ## Develop
 
