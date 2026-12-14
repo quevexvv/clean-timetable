@@ -1,5 +1,10 @@
 (() => {
   const normalize = value => String(value).normalize('NFKC').replace(/\s+/gu, ' ').trim();
+  const consultationType = 'КС';
+  function isTeacherConsultation(item, teacher) {
+    return item?.type === consultationType && Array.isArray(item.teacherIds) &&
+      item.teacherIds.length === 1 && item.teacherIds[0] === teacher;
+  }
   const emptyState = () => ({ version: 1, rules: [], skipped: [], allowed: [] });
   class RuleError extends Error {}
   function errorMessage(error, translate) {
@@ -43,6 +48,7 @@
     ruleKey(entry);
     if (entry.date !== undefined || entry.time !== undefined) occurrenceKey(entry);
     if (typeof entry.group !== 'string' || typeof entry.teacherPage !== 'boolean' ||
+        (entry.teacherPage && !isTeacherConsultation(entry, entry.group)) ||
         typeof entry.sourceLabel !== 'string' || !entry.sourceLabel || entry.sourceLabel.length > 200 ||
         !Array.isArray(entry.skipped) || entry.skipped.some(key =>
           typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(key))) {
@@ -151,7 +157,7 @@
     return next;
   }
   const api = { RuleError, errorMessage, normalize, lesson, emptyState, validateState, ruleKey, occurrenceKey, reason, change,
-    sourceId, matches, slot, changeAddition, selectAdditions };
+    sourceId, matches, slot, changeAddition, selectAdditions, consultationType, isTeacherConsultation };
   (globalThis.TpuFilter ||= {}).rules = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

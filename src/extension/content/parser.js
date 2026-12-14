@@ -1,6 +1,12 @@
 (() => {
-  const normalize = globalThis.TpuFilter.rules.normalize;
+  const { normalize, consultationType } = globalThis.TpuFilter.rules;
   const { teacherId } = globalThis.TpuFilter.site;
+  const subjectSelector = 'span[data-title], a[data-encrypt], span[title]';
+  const consultationLabel = 'Консультация';
+  function isConsultation(node) {
+    return !!node && normalize(node.textContent) === consultationType &&
+      normalize(node.title).toLocaleLowerCase('ru') === consultationLabel.toLocaleLowerCase('ru');
+  }
   function dateFrom(text) {
     const match = /\b(\d{2})\.(\d{2})\.(\d{4}|\d{2})\b/.exec(text);
     if (!match) return null;
@@ -24,18 +30,19 @@
     ]);
     // The site decrypts names after load; never key a rule on encrypted or empty text.
     if (find('.encrypt').length) return null;
-    const subjectNode = find('span[data-title], a[data-encrypt], span[title]')[0];
-    const teachers = find('a[href]').flatMap(anchor => {
+    const typeNode = find('b[title]')[0];
+    const consultation = isConsultation(typeNode);
+    if (teacher && !consultation) return null;
+    const subjectNode = find(subjectSelector)[0];
+    const teachers = teacher ? [teacher] : find('a[href]').flatMap(anchor => {
       const id = teacherId(anchor.getAttribute('href'), anchor.baseURI);
       return id ? [{ id, label: normalize(anchor.textContent) }] : [];
     });
     // TPU also separates teachers under one shared subject/type heading with an hr.
     const inherit = !subjectNode && teachers.length > 0 && previous;
-    const consultation = find('b[title="Консультация"]').some(node => normalize(node.textContent) === 'КС');
-    if (teacher && !consultation) return null;
-    if (teacher) teachers.splice(0, teachers.length, teacher);
-    const subject = normalize(subjectNode?.getAttribute('title') || subjectNode?.textContent || (consultation ? 'Консультация' : inherit ? previous.subject : ''));
-    const type = normalize(find('b[title]')[0]?.textContent || (inherit ? previous.type : ''));
+    const fallback = consultation ? consultationLabel : inherit ? previous.subject : '';
+    const subject = normalize(subjectNode?.getAttribute('title') || subjectNode?.textContent || fallback);
+    const type = normalize(typeNode?.textContent || (inherit ? previous.type : ''));
     if (!subject || subject === '-' || !type || !context.date || !context.time) return null;
     return {
       ...context, subject, type,
@@ -81,8 +88,7 @@
       let lastHeading;
       const blocks = chunks(cell).map(nodes => {
         const heading = nodes.find(node => node.nodeType === 1 &&
-          (node.matches('span[data-title], a[data-encrypt], span[title]') ||
-           node.querySelector('span[data-title], a[data-encrypt], span[title]')));
+          (node.matches(subjectSelector) || node.querySelector(subjectSelector)));
         const item = readLesson(nodes, context, previous, teacher);
         const inheritedHeading = item && !heading ? lastHeading : null;
         if (item) { previous = item; if (heading) lastHeading = heading; }

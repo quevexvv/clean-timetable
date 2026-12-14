@@ -31,8 +31,8 @@
         if (message.kind === 'tpu:add') {
           if (!['subscribe', 'add'].includes(action) || !target || typeof target.group !== 'string' ||
               !/^\d+$/.test(target.group) || target.group === group || typeof target.label !== 'string' ||
-              !target.label.trim() || target.label.length > 200 || lesson.group !== (group || teacher) ||
-              (teacher && (lesson.type !== 'КС' || lesson.teacherIds.length !== 1 || lesson.teacherIds[0] !== teacher))) {
+              !target.label.trim() || target.label.length > 200 || lesson?.group !== (group || teacher) ||
+              (teacher && !rules.isTeacherConsultation(lesson, teacher))) {
             throw new rules.RuleError('groupMismatch');
           }
           await store.add(target, action, { ...lesson, teacherPage: Boolean(teacher) });

@@ -47,7 +47,7 @@
           const link = document.createElement('a');
           link.className = 'green';
           link.href = url.href;
-          const heading = content.querySelector('b[title="Консультация"]')?.previousSibling;
+          const heading = content.querySelector('b[title]')?.previousSibling;
           const named = heading?.nodeType === 3 && /^(\s*Консультация\s+пр\.\s+)(.+?)(\s*\(\s*)$/u.exec(heading.data);
           if (named) {
             link.textContent = named[2];

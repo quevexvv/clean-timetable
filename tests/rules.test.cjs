@@ -106,3 +106,11 @@ test('a shared class remains visible while one subscribed source still offers it
   state = rules.changeAddition(state, 'skip', second);
   assert.equal(rules.selectAdditions(state.additions, weeks, [])[0].skipped, true);
 });
+test('saved teacher sources must identify a consultation with exactly that instructor', () => {
+  const item = { ...base, group: '101', teacherPage: true, sourceLabel: 'Орлова', type: 'КС' };
+  const state = rules.changeAddition(rules.emptyState(), 'subscribe', item);
+  const [entry] = state.additions;
+  for (const change of [{ type: 'ПР' }, { teacherIds: ['102'] }, { teacherIds: ['101', '102'] }]) {
+    assert.throws(() => rules.validateState({ ...state, additions: [{ ...entry, ...change }] }), /unsupportedRules/);
+  }
+});
