@@ -562,3 +562,29 @@ test('removing an addition restores the original tint and preserves unknown time
   assert.equal(empty.style.backgroundColor, 'red');
   assert.equal(empty.style.getPropertyPriority('background-color'), 'important');
 });
+test('a stalled group redirect times out without locking the dialog or saving', async t => {
+  const app = setup();
+  t.after(() => app.window.close());
+  await tick();
+  const timers = new Map();
+  app.window.setTimeout = (fn, delay) => { timers.set(delay, fn); return delay; };
+  app.window.clearTimeout = id => timers.delete(id);
+  app.window.TpuFilter.sources.search = async () => [{ label: '8К31', path: '/redirect/kalendar.html?hash=abcd' }];
+  app.window.fetch = (_, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new Error('timeout')));
+  });
+  app.click(app.visible('lecture')[0], 'Добавить в расписание');
+  const dialog = app.document.querySelector('.tpu-picker');
+  const input = dialog.querySelector('input');
+  input.value = '8К';
+  input.dispatchEvent(new app.window.Event('input'));
+  await timers.get(250)();
+  app.click(dialog, '8К31');
+  app.click(dialog, 'Добавлять всегда');
+  assert.equal(input.disabled, true);
+  timers.get(12000)();
+  await tick();
+  assert.equal(input.disabled, false);
+  assert.match(dialog.querySelector('.tpu-error').textContent, /Не удалось/);
+  assert.equal(app.data.tpuLastTarget, undefined);
+});

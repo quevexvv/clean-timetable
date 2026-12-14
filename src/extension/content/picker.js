@@ -47,6 +47,11 @@
       request = new AbortController();
       const { signal } = request;
       timer = setTimeout(async () => {
+        const timeout = setTimeout(() => {
+          request.abort();
+          status.textContent = t('searchFailed');
+        }, 12000);
+        signal.addEventListener('abort', () => clearTimeout(timeout), { once: true });
         try {
           const choices = await sources.search(query, signal);
           if (signal.aborted) return;
@@ -56,6 +61,8 @@
           }
         } catch {
           if (!signal.aborted) status.textContent = t('searchFailed');
+        } finally {
+          clearTimeout(timeout);
         }
       }, 250);
     });
@@ -71,18 +78,26 @@
       input.disabled = subscribe.disabled = once.disabled = cancel.disabled = true;
       status.textContent = '';
       request = new AbortController();
+      const timeout = setTimeout(() => request.abort(), 12000);
       try {
         const target = await sources.resolveTarget(selected, request.signal);
-        if (target.group === group) throw new Error(t('sameGroup'));
+        if (target.group === group) {
+          select(null);
+          status.textContent = t('sameGroup');
+          return;
+        }
         const response = await browser.runtime.sendMessage({ kind: 'tpu:add', action, target,
           lesson: { ...lesson, sourceLabel: parser.sourceLabel(document, teacher, lesson.group) } });
         if (!response?.saved) throw new Error(response?.error || t('backgroundUnavailable'));
         dialog.close();
         menu.open = false;
         menu.querySelector('summary').focus();
-      } catch (error) {
-        status.textContent = error.message === t('sameGroup') ? error.message : t('addFailed');
-        input.disabled = subscribe.disabled = once.disabled = cancel.disabled = false;
+      } catch {
+        status.textContent = t('addFailed');
+      } finally {
+        clearTimeout(timeout);
+        input.disabled = cancel.disabled = false;
+        subscribe.disabled = once.disabled = !selected;
       }
     }
     dialog.addEventListener('cancel', event => { if (input.disabled) event.preventDefault(); });
