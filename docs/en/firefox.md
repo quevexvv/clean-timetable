@@ -12,7 +12,7 @@ You can also install a Mozilla-signed XPI using **Install Add-on From File** on 
 
 ## Install the release ZIP
 
-1. Download the [Firefox ZIP from the v1.1.0 release](https://github.com/quevexvv/clean-timetable/releases/download/v1.1.0/tpu-schedule-filter-firefox-1.1.0.zip).
+1. Download the [Firefox ZIP from the v1.2.0 release](https://github.com/quevexvv/clean-timetable/releases/download/v1.2.0/Clean-Timetable-for-TPU-Firefox-1.2.0.zip).
 2. Paste `about:debugging#/runtime/this-firefox` into the browser's address bar and press Enter.
 3. Select **Load Temporary Add-on…**.
 4. In the file picker, open the folder where your browser saved the archive. Select the downloaded Firefox ZIP without extracting it. **Clean Timetable for TPU** should appear on the page.

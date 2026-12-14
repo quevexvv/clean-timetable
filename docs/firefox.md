@@ -12,7 +12,7 @@
 
 ## Установка готового ZIP
 
-1. Скачайте [Firefox ZIP из релиза v1.1.0](https://github.com/quevexvv/clean-timetable/releases/download/v1.1.0/tpu-schedule-filter-firefox-1.1.0.zip).
+1. Скачайте [Firefox ZIP из релиза v1.2.0](https://github.com/quevexvv/clean-timetable/releases/download/v1.2.0/Clean-Timetable-for-TPU-Firefox-1.2.0.zip).
 2. Вставьте `about:debugging#/runtime/this-firefox` в адресную строку браузера и нажмите Enter.
 3. Нажмите **«Загрузить временное дополнение…»**.
 4. В окне выбора файла откройте папку, куда браузер сохранил архив. Выберите скачанный Firefox ZIP без распаковки. На странице должно появиться **Clean Timetable for TPU**.
