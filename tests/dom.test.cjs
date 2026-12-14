@@ -459,6 +459,22 @@ test('picker searches, remembers a successful target and keeps failed saves edit
   assert.match(picker.querySelector('.tpu-error').textContent, /Не удалось/);
   assert.equal(picker.querySelector('input').disabled, false);
 });
+test('named consultations on archive-filtered pages keep a single linked instructor and room', async t => {
+  const url = new URL('https://my-rasp.tpu.ru/user_101/2026/10/view.html?is_archive=0');
+  const html = fixture.replace('Неизвестный формат занятия',
+    '<div>Консультация  пр. Орлова Т.Н (<b title="Консультация">КС</b>)</div>' +
+    '<div>ауд. <a href="/pomeschenie_1/2026/10/view.html?date=05.11.2026">401</a></div>');
+  const app = setup({ url: url.href, html });
+  t.after(() => app.window.close());
+  await tick();
+  assert.ok(app.document.querySelector('#unknown .tpu-actions'));
+  const doc = new app.window.DOMParser().parseFromString(html, 'text/html');
+  const source = { group: '101', teacherPage: true, sourceLabel: 'Орлова Татьяна Николаевна' };
+  const [item] = app.window.TpuFilter.sources.read(doc.querySelector('table'), source, url);
+  assert.equal(item.content.textContent.match(/Орлова/g).length, 1);
+  assert.equal(item.content.querySelector('a[href*="user_101"]').textContent, 'Орлова Т.Н');
+  assert.equal(item.content.querySelector('a[href*="pomeschenie_1"]').textContent, '401');
+});
 test('teacher pages offer addition only on consultations', async t => {
   const html = fixture.replace('Неизвестный формат занятия', '<div>Консультация (<b title="Консультация">КС</b>)</div>');
   const app = setup({ html, url: 'https://ro-rasp.tpu.ru/user_101/2026/10/view.html',

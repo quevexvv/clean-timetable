@@ -54,8 +54,16 @@
           const link = document.createElement('a');
           link.className = 'green';
           link.href = url.href;
-          link.textContent = teacher.label;
-          content.append(link);
+          const heading = content.querySelector('b[title="Консультация"]')?.previousSibling;
+          const named = heading?.nodeType === 3 && /^(\s*Консультация\s+пр\.\s+)(.+?)(\s*\(\s*)$/u.exec(heading.data);
+          if (named) {
+            link.textContent = named[2];
+            link.title = teacher.label;
+            heading.replaceWith(named[1], link, named[3]);
+          } else {
+            link.textContent = teacher.label;
+            content.append(link);
+          }
         }
         items.push({ lesson: { ...lesson, teacherPage: !!teacher }, content, color: cell.style.backgroundColor });
       }
