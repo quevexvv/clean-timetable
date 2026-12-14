@@ -69,11 +69,12 @@
       const frame = document.createElement('iframe');
       frame.hidden = true;
       frame.referrerPolicy = 'no-referrer';
-      let observer;
+      // The window load event can wait for unrelated third-party resources.
+      const polling = setInterval(inspect, 150);
       const timer = setTimeout(fail, 15000);
       function cleanup() {
         clearTimeout(timer);
-        observer?.disconnect();
+        clearInterval(polling);
         signal.removeEventListener('abort', fail);
         frame.remove();
       }
@@ -82,23 +83,19 @@
         reject(new Error('sourceFailed'));
       }
       signal.addEventListener('abort', fail, { once: true });
-      frame.onload = () => {
-        const doc = frame.contentDocument;
-        if (!doc || doc.location.origin !== url.origin || doc.location.pathname !== url.pathname) return fail();
-        function inspect() {
+      function inspect() {
+        try {
+          const doc = frame.contentDocument;
+          if (!doc || doc.URL === 'about:blank' || doc.readyState === 'loading') return;
+          if (doc.location.origin !== url.origin || doc.location.pathname !== url.pathname) return fail();
           const table = doc.querySelector('table.timetable');
           if (!table || table.querySelector('.encrypt')) return;
-          try {
-            if (!parser.grid(table).some(cell => dates.has(cell.date))) return fail();
-            const items = read(table, source, url);
-            cleanup();
-            resolve(items);
-          } catch { fail(); }
-        }
-        observer = new MutationObserver(inspect);
-        observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
-        inspect();
-      };
+          if (!parser.grid(table).some(cell => dates.has(cell.date))) return fail();
+          const items = read(table, source, url);
+          cleanup();
+          resolve(items);
+        } catch { fail(); }
+      }
       frame.src = url.href;
       document.body.append(frame);
     });

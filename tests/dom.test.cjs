@@ -588,3 +588,24 @@ test('a stalled group redirect times out without locking the dialog or saving', 
   assert.match(dialog.querySelector('.tpu-error').textContent, /Не удалось/);
   assert.equal(app.data.tpuLastTarget, undefined);
 });
+test('source weeks wait for decryption but not unrelated resources or window load', async t => {
+  const app = setup();
+  t.after(() => app.window.close());
+  await tick();
+  let inspect;
+  app.window.setInterval = fn => { inspect = fn; return 42; };
+  app.window.clearInterval = id => { if (id === 42) inspect = null; };
+  const controller = new app.window.AbortController();
+  const result = app.window.TpuFilter.sources.loadWeek(imported, new Set([imported.date]), controller.signal);
+  const frame = app.document.querySelector('iframe');
+  const doc = frame.contentDocument;
+  doc.write(fixture);
+  Object.defineProperty(doc, 'readyState', { value: 'interactive' });
+  inspect();
+  assert.ok(frame.isConnected);
+  doc.querySelector('.encrypt').remove();
+  inspect();
+  assert.ok((await result).some(item => item.lesson.subject === 'Английский язык'));
+  assert.equal(frame.isConnected, false);
+  assert.equal(inspect, null);
+});
