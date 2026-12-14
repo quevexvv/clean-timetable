@@ -34,7 +34,11 @@
 .tpu-cell > .tpu-lesson { padding: 6px 2px; flex: 1 0 auto; overflow-wrap: anywhere; }
 .tpu-cell > .tpu-divider { border-top: 1px solid currentColor; margin-top: 5px; padding-top: 10px; }
 /* The row still grows with its contents. Give the flex column the full cell height. */
-.timetable td.cell.tpu-mixed { padding: 0 !important; height: 0; }
+.timetable td.cell.tpu-mixed {
+  padding: 0 !important; height: 0;
+  /* Do not fade the old cell tint behind translucent lesson backgrounds. */
+  transition: none !important;
+}
 .tpu-mixed > .tpu-cell { height: 100%; }
 /* Gecko needs a percentage on the table cell to include the column's intrinsic height. */
 @supports (-moz-appearance: none) {
