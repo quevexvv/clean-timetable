@@ -1,5 +1,9 @@
 {
   "locale": { "message": "en" },
+  "unsubscribe": { "message": "Unsubscribe" },
+  "removeLesson": { "message": "Remove this class" },
+  "addedCount": { "message": "Added classes ($VALUE$)", "placeholders": { "value": { "content": "$1" } } },
+  "sourceFailed": { "message": "Some classes could not be loaded. Reload the page." },
   "addToTimetable": { "message": "Add to timetable" },
   "groupNumber": { "message": "Group number" },
   "alwaysAdd": { "message": "Always add" },

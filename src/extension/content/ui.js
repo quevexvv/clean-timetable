@@ -21,7 +21,7 @@
   function hiddenLabel(count) {
     return t(`hidden_${plurals.select(count)}`, String(count));
   }
-  function createPanel(table, onFull, onUnhide) {
+  function createPanel(table, onFull, onUnhide, onRemove) {
     const panel = element('section', 'tpu-panel');
     panel.lang = locale;
     panel.setAttribute('aria-label', t('panelLabel'));
@@ -50,7 +50,11 @@
     const summary = element('summary');
     const list = element('ul');
     details.append(summary, list);
-    panel.append(top, status, error, details);
+    const added = element('details', 'tpu-rules tpu-added');
+    const addedSummary = element('summary');
+    const addedList = element('ul');
+    added.append(addedSummary, addedList);
+    panel.append(top, status, error, details, added);
 
     const dialog = element('dialog', 'tpu-dialog');
     dialog.lang = locale;
@@ -94,9 +98,23 @@
           row.append(element('span', '', label(rule)), remove);
           list.append(row);
         }
+        const entries = state.additions || [];
+        added.hidden = !entries.length;
+        addedSummary.textContent = t('addedCount', String(entries.length));
+        addedList.replaceChildren();
+        for (const entry of entries) {
+          const row = element('li', 'tpu-rule');
+          const remove = button(t(entry.date ? 'removeLesson' : 'unsubscribe'), () => onRemove(entry));
+          const { sourceId, ruleKey, occurrenceKey } = globalThis.TpuFilter.rules;
+          remove.dataset.tpuRule = sourceId(entry) + (entry.date ? occurrenceKey(entry) : ruleKey(entry));
+          const date = entry.date ? ' · ' + entry.date.split('-').reverse().join('.') + ' ' + entry.time : '';
+          const text = entry.teacherPage ? label(entry) : entry.sourceLabel + ' · ' + label(entry);
+          row.append(element('span', '', text + date), remove);
+          addedList.append(row);
+        }
         if (focusKey) {
-          const target = [...list.querySelectorAll('button')].find(node => node.dataset.tpuRule === focusKey);
-          (target || summary).focus();
+          const target = [...panel.querySelectorAll('button')].find(node => node.dataset.tpuRule === focusKey);
+          (target || (added.open && !added.hidden ? addedSummary : summary)).focus();
         }
       },
     };

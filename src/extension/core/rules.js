@@ -47,6 +47,22 @@
     }
   }
   const slot = item => `${item.date}T${item.time}`;
+  function selectAdditions(entries, weeks, native) {
+    // A shared lecture can be listed under several groups in the same slot.
+    const identity = item => occurrenceKey({ ...item, group: '0' });
+    const seen = new Set(native.map(identity));
+    const selected = [];
+    for (const entry of entries) {
+      for (const item of weeks.get(sourceId(entry)) || []) {
+        if (!matches(entry, item.lesson)) continue;
+        const key = identity(item.lesson);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        selected.push({ entry, item });
+      }
+    }
+    return selected;
+  }
   function changeAddition(state, action, value) {
     const next = structuredClone(validateState(state));
     const entries = next.additions ||= [];
@@ -129,7 +145,7 @@
     return next;
   }
   const api = { RuleError, errorMessage, normalize, lesson, emptyState, validateState, ruleKey, occurrenceKey, reason, change,
-    sourceId, matches, slot, changeAddition };
+    sourceId, matches, slot, changeAddition, selectAdditions };
   (globalThis.TpuFilter ||= {}).rules = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

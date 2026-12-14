@@ -72,7 +72,7 @@
   function parse(table, group, teacher) {
     const result = [];
     for (const { cell, date, time } of grid(table)) {
-      if (!cell.matches('td.cell') || cell.dataset.tpuPrepared || cell.querySelector('.encrypt')) continue;
+      if (!cell.matches('td.cell') || cell.dataset.tpuPrepared || cell.querySelector('.encrypt, .tpu-cell')) continue;
       const context = { group, date, time };
       let previous;
       let lastHeading;

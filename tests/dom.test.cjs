@@ -475,3 +475,76 @@ test('teacher pages offer addition only on consultations', async t => {
   assert.equal(entry.teacherPage, true);
   assert.equal(entry.teacherIds[0], '101');
 });
+const imported = { group: '200', sourceLabel: '8К31', subject: 'Алгебра', type: 'ПР',
+  teacherIds: ['101'], teacherLabel: 'Орлова Т. Н.', date: '2026-11-02', time: '08:30' };
+function withImports(t, state, week) {
+  const app = setup({ data: { 'tpuScheduleFilter:900001': state } });
+  t.after(() => app.window.close());
+  app.loads = 0;
+  app.window.TpuFilter.sources.loadWeek = async () => {
+    app.loads++;
+    return week.map(item => ({
+      lesson: item, content: app.document.createTextNode(item.subject), color: 'rgb(20, 40, 60)',
+    }));
+  };
+  return app;
+}
+test('a live subscription fills a conflict and an empty cell, skips and restores only one class', async t => {
+  const state = rules.changeAddition(rules.emptyState(), 'subscribe', imported);
+  const next = { ...imported, date: '2026-11-05', time: '12:40' };
+  const app = withImports(t, state, [imported, next, { ...next, type: 'ЛК' }]);
+  await tick();
+  assert.equal(app.loads, 1);
+  assert.equal(app.visible('double').length, 3);
+  const first = app.visible('double')[2];
+  assert.ok(first.classList.contains('tpu-divider'));
+  assert.equal(first.querySelector('.tpu-source').textContent, '8К31');
+  const empty = app.document.querySelector('tbody tr:last-child td:last-child');
+  assert.equal(empty.querySelectorAll('.tpu-lesson').length, 1);
+  assert.equal(empty.style.backgroundColor, 'rgb(20, 40, 60)');
+  app.click(first, 'Пропустить пару');
+  await tick();
+  assert.equal(app.visible('double').length, 2);
+  assert.equal(empty.querySelector('.tpu-lesson').hidden, false);
+  app.toolbarClick();
+  app.document.querySelector('.tpu-toggle input').click();
+  app.click(first, 'Вернуть эту пару');
+  await tick();
+  assert.equal(app.visible('double').length, 3);
+  app.click(app.document.querySelector('.tpu-added'), 'Отписаться');
+  await tick();
+  assert.equal(app.visible('double').length, 2);
+  assert.equal(empty.textContent, '');
+  assert.equal(empty.style.backgroundColor, '');
+  assert.equal(app.loads, 1);
+});
+test('a one-time addition can split and restore a free day without shifting adjacent slots', async t => {
+  const item = { ...imported, date: '2026-11-03', time: '10:25' };
+  const app = withImports(t, rules.changeAddition(rules.emptyState(), 'add', item), [item, imported]);
+  const free = app.document.querySelector('.free-day');
+  await tick();
+  const table = app.document.querySelector('table');
+  assert.equal(table.rows[2].cells[2].querySelector('.tpu-lesson').firstChild.textContent, item.subject);
+  assert.equal(table.rows[2].cells[3].id, 'lab');
+  assert.equal(app.visible('double').length, 2);
+  app.click(table.rows[2].cells[2], 'Убрать пару');
+  await tick();
+  assert.equal(table.rows[1].cells[2], free);
+  assert.equal(free.rowSpan, 3);
+  assert.equal(table.rows[2].cells[2].id, 'lab');
+});
+test('shared classes are deduplicated and source failures leave the native table usable', async t => {
+  const item = { ...imported, subject: 'Английский язык' };
+  const state = rules.changeAddition(rules.emptyState(), 'subscribe', item);
+  const app = withImports(t, state, [item]);
+  await tick();
+  assert.equal(app.visible('double').length, 2);
+  const failed = withImports(t, state, []);
+  failed.window.TpuFilter.sources.loadWeek = async () => { throw new Error('offline'); };
+  await tick();
+  assert.match(failed.document.querySelector('.tpu-error').textContent, /Не все занятия/);
+  assert.equal(failed.visible('double').length, 2);
+  failed.click(failed.visible('double')[0], 'Пропустить пару');
+  await tick();
+  assert.equal(failed.visible('double').length, 1);
+});

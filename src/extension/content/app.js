@@ -1,5 +1,5 @@
 (() => {
-  const { rules, parser, ui, site, picker } = globalThis.TpuFilter;
+  const { rules, parser, ui, site, picker, additions } = globalThis.TpuFilter;
   const group = site.groupId(location);
   if (globalThis.TpuFilter.started) return;
   if (!group) {
@@ -20,6 +20,7 @@
   let panelVisible = false;
   let panelMessage = t('loadingRules');
   let table;
+  let imports;
   let records = [];
   let refreshVersion = 0;
   function setPanelVisible(visible) {
@@ -55,14 +56,14 @@
       render();
     }
   }
-  async function act(action, item) {
+  async function act(action, item, imported = false) {
     if (busy || !ready) return;
     const origin = records.find(record => record.entries.some(entry => entry.lesson === item));
     let saved = false;
     busy = true;
     render();
     try {
-      state = await request({ kind: 'tpu:update', action, lesson: item });
+      state = await request({ kind: imported ? 'tpu:edit-addition' : 'tpu:update', action, lesson: item });
       panelMessage = '';
       saved = true;
       for (const entry of origin?.entries || []) {
@@ -84,22 +85,28 @@
       }
     }
   }
-  function controls(item, wrapper) {
+  function controls(item, wrapper, addition) {
     const bar = ui.element('details', 'tpu-actions');
     const summary = ui.element('summary', '', t('configure'));
     summary.setAttribute('aria-label', t('configureLesson', ui.label(item)));
     const buttons = ui.element('div', 'tpu-action-buttons');
-    const hide = ui.button(t('alwaysHide'), () => panel.confirm(item, () => act('hide', item)));
-    hide.title = t('onlyThisLesson', ui.label(item));
-    const skip = ui.button(t('skipLesson'), () => act('skip', item));
-    const restore = ui.button(t('restoreLesson'), () => act('restore', item));
+    const skip = ui.button(t('skipLesson'), () => act('skip', item, !!addition));
+    const restore = ui.button(t('restoreLesson'), () => act('restore', item, !!addition));
+    if (addition) {
+      buttons.append(ui.element('small', 'tpu-source', addition.sourceLabel));
+      if (!addition.date) buttons.append(skip);
+      buttons.append(ui.button(t(addition.date ? 'removeLesson' : 'unsubscribe'), () => act('remove', addition, true)));
+    } else {
+      const hide = ui.button(t('alwaysHide'), () => panel.confirm(item, () => act('hide', item)));
+      hide.title = t('onlyThisLesson', ui.label(item));
+      buttons.append(hide, skip, picker.addButton(item, bar));
+    }
     restore.classList.add('tpu-restore');
     const badge = ui.element('span', 'tpu-badge');
     bar.lang = badge.lang = restore.lang = locale;
-    buttons.append(hide, skip, picker.addButton(item, bar));
     bar.append(summary, buttons);
     wrapper.append(badge, bar, restore);
-    return { bar, hide, skip, restore, badge };
+    return { bar, actions: [...buttons.querySelectorAll('button')], restore, badge };
   }
   function prepare() {
     records = records.filter(record => table.contains(record.cell));
@@ -115,7 +122,7 @@
       });
       // Move the original nodes rather than cloning links or replacing their listeners.
       cell.replaceChildren(container);
-      records.push({ cell, entries, background: {
+      records.push({ cell, container, entries, background: {
         value: cell.style.getPropertyValue('background-color'), priority: cell.style.getPropertyPriority('background-color'),
       } });
     }
@@ -123,36 +130,46 @@
   }
   function render() {
     if (!panel) return;
+    const complete = imports.sync(state.additions || [], records, controls);
+    if (!complete) setPanelVisible(true);
     let hiddenCount = 0;
     for (const { cell, entries, background } of records) {
       let visible = 0;
+      let tint;
       for (const entry of entries) {
-        const reason = entry.lesson && ready ? rules.reason(state, entry.lesson) : '';
+        let reason = '';
+        if (entry.lesson && ready) {
+          if (entry.addition) {
+            if (entry.addition.skipped.includes(rules.slot(entry.lesson))) reason = 'skippedLesson';
+          } else reason = rules.reason(state, entry.lesson);
+        }
         entry.wrapper.hidden = Boolean(reason) && !full;
         entry.wrapper.classList.toggle('tpu-is-hidden', Boolean(reason));
         entry.wrapper.classList.toggle('tpu-divider', !entry.wrapper.hidden && visible > 0);
-        if (!entry.wrapper.hidden) visible++;
+        if (!entry.wrapper.hidden && visible++ === 0) {
+          tint = entry.color ? { value: entry.color, priority: 'important' } : background;
+        }
         if (!entry.lesson) continue;
         if (reason) hiddenCount++;
-        const { bar, hide, skip, restore, badge } = entry.controls;
+        const { bar, actions, restore, badge } = entry.controls;
         bar.hidden = Boolean(reason);
-        hide.hidden = skip.hidden = Boolean(reason);
+        for (const action of actions) action.hidden = Boolean(reason);
         restore.hidden = !reason;
         badge.textContent = reason ? t(reason) : '';
         badge.hidden = !reason;
-        for (const node of [hide, skip, restore]) node.disabled = busy || !ready;
+        for (const node of [...actions, restore]) node.disabled = busy || !ready;
       }
       cell.classList.toggle('tpu-empty', visible === 0);
       // Subject tints are inline !important. Remove only that declaration so the
       // site's own cell styling, such as today's column, stays visible.
-      if (visible > 0 && background.value) {
-        cell.style.setProperty('background-color', background.value, background.priority);
+      if (tint?.value) {
+        cell.style.setProperty('background-color', tint.value, tint.priority);
       } else {
         cell.style.removeProperty('background-color');
       }
     }
     panel.render(state, hiddenCount, full);
-    panel.error(panelMessage);
+    panel.error(panelMessage || (complete ? '' : t('sourceFailed')));
     for (const node of panel.panel.querySelectorAll('.tpu-rule button')) node.disabled = busy || !ready;
   }
   let scheduled = false;
@@ -162,9 +179,12 @@
     if (!next) return;
     if (next !== table) {
       panel?.remove();
+      imports?.dispose();
       table = next;
+      imports = additions.create(table, render);
       records = [];
-      panel = ui.createPanel(table, value => { full = value; render(); }, item => act('unhide', item));
+      panel = ui.createPanel(table, value => { full = value; render(); }, item => act('unhide', item),
+        entry => act('remove', entry, true));
       panel.panel.hidden = !panelVisible;
     }
     prepare();

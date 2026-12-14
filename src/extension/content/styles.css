@@ -74,3 +74,4 @@
 .tpu-picker .tpu-results { max-height: 32vh; overflow-y: auto; }
 .tpu-picker .tpu-results .tpu-button { display: block; width: 100%; margin: 4px 0; text-align: left; }
 .tpu-picker .tpu-error:not(:empty) { margin-top: 8px; }
+.tpu-source { flex-basis: 100%; font: 12px/1.4 system-ui, sans-serif; }

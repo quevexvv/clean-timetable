@@ -1,5 +1,9 @@
 {
   "locale": { "message": "ru" },
+  "unsubscribe": { "message": "Отписаться" },
+  "removeLesson": { "message": "Убрать пару" },
+  "addedCount": { "message": "Добавленные занятия ($VALUE$)", "placeholders": { "value": { "content": "$1" } } },
+  "sourceFailed": { "message": "Не все занятия удалось загрузить. Обновите страницу." },
   "addToTimetable": { "message": "Добавить в расписание" },
   "groupNumber": { "message": "Номер группы" },
   "alwaysAdd": { "message": "Добавлять всегда" },
